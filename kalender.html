@@ -410,15 +410,23 @@
             overlay.style.display = 'flex';
         }
 
+        function formatiereUhrzeitAnzeige(uhrzeit) {
+            const bereinigt = (uhrzeit || '').trim();
+            if (!bereinigt) return '';
+            return bereinigt.endsWith('Uhr') ? bereinigt : `${bereinigt} Uhr`;
+        }
+
         function oeffneTagesDetailsModal(datumStr, termineListe) {
             const overlay = document.getElementById('modal-overlay');
             const inhalt = document.getElementById('modal-inhalt');
 
             let teile = datumStr.split('-');
             let formatiertesDatum = `${teile[2]}.${teile[1]}.${teile[0]}`;
+            const ersterTerminMitZeit = termineListe.find(t => (t.uhrzeit || '').trim() !== '');
+            const kopfUhrzeit = ersterTerminMitZeit ? ` | Uhrzeit ${formatiereUhrzeitAnzeige(ersterTerminMitZeit.uhrzeit)}` : '';
 
             let html = `
-                <h3 style="color: #1565C0; margin-top: 0; font-size: 18px;">Termine am ${formatiertesDatum}</h3>
+                <h3 style="color: #1565C0; margin-top: 0; font-size: 18px;">Termin am ${formatiertesDatum}${kopfUhrzeit}</h3>
             `;
 
             if (termineListe.length === 0) {
@@ -433,7 +441,7 @@
                         <div class="termin-karte-liste" style="border-left-color: ${katFarbe};" onclick="oeffneTerminBearbeitenModal('${t.id}')">
                             <div>
                                 <strong style="color: #1565C0; font-size: 16px;">${t.titel}</strong><br>
-                                <span style="font-size: 13px; color: #444;">Kategorie: <b>${t.kategorie}</b> ${t.uhrzeit ? '| ⏰ ' + t.uhrzeit + ' Uhr' : ''}</span><br>
+                                <span style="font-size: 13px; color: #444;">Kategorie: <b>${t.kategorie}</b> ${t.uhrzeit ? '| ⏰ ' + formatiereUhrzeitAnzeige(t.uhrzeit) : ''}</span><br>
                                 <span style="font-size: 12px; color: #666; font-weight: bold; margin-top: 4px; display: inline-block;">👤 Eingetragen von: ${t.ersteller || 'Unbekannt'}</span>
                             </div>
                             <span style="font-size: 20px; color: #1976D2; padding-left: 10px;">&#9998;</span>
