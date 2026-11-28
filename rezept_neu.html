@@ -1046,6 +1046,7 @@
             const kochzeit = parseInt(document.getElementById('kochzeit-gesamt').value) || 90;
             const hefe = document.getElementById('hefe-name').value;
             const gaerart = document.getElementById('hefe-gaerart').value;
+            const gaertemperatur = document.getElementById('gaer-temp').value.trim();
             const hefeMenge = document.getElementById('hefe-menge').value;
             const notizen = document.getElementById('rezept-notizen').value;
 
@@ -1139,6 +1140,7 @@
                 nachguss_salze: nachgussSalze,
                 hefe: hefe,
                 gaerart: gaerart,
+                gaertemperatur: gaertemperatur,
                 hefe_menge: hefeMenge,
                 notizen: notizen,
                 schuettung: schuettung,
