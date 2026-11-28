@@ -86,6 +86,32 @@
             box-shadow: 0 2px 4px rgba(0,0,0,0.1);
             text-align: center;
         }
+        .btn-check {
+            background-color: #0277BD;
+            color: white;
+            border: none;
+            padding: 12px 14px;
+            margin: 6px 0 10px 0;
+            width: 100%;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+        }
+        .btn-assistent-ausgegraut {
+            background-color: #90A4AE;
+            color: white;
+            border: none;
+            padding: 15px;
+            margin: 10px 0 4px 0;
+            width: 100%;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+        }
         .btn-danger {
             background-color: #D32F2F;
             color: white;
@@ -191,6 +217,40 @@
             cursor: pointer;
         }
 
+        .check-liste-box {
+            background: #FFF8E1;
+            border: 1px solid #FFE082;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin: 8px 0 12px 0;
+            font-size: 13px;
+        }
+        .check-liste-box.alles-da {
+            background: #E8F5E9;
+            border-color: #C8E6C9;
+        }
+        .check-liste-titel {
+            font-weight: bold;
+            color: #BF360C;
+            margin-bottom: 6px;
+        }
+        .check-liste-box.alles-da .check-liste-titel {
+            color: #2E7D32;
+        }
+        .check-liste-ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+        .check-liste-ul li {
+            margin-bottom: 6px;
+            color: #333;
+        }
+        .check-alt-hinweis {
+            font-size: 11px;
+            color: #37474F;
+            margin-top: 2px;
+        }
+
         /* Tastatur-freundliches Modal: Startet von oben und scrollt mit */
         #modal-overlay {
             display: none;
@@ -290,14 +350,13 @@
                         💡 Hier gibst du die verbrauchten Zutaten manuell ein, damit das Lager aktuell bleibt.
                     </small>
 
-                    <!-- HIER AUF .btn-PRIMARY GEÄNDERT, DAMIT ER BLAU IST -->
                     <button class="btn-primary" onclick="oeffneRezeptAuswahlModal()">📖 Brauen aus Rezeptdatenbank</button>
                     <small style="display: block; color: #666; font-size: 12px; margin-bottom: 10px; line-height: 1.4; padding: 0 10px;">
                         ✨ Wähle ein gespeichertes Rezept, skaliere es flexibel und starte den Schritt-für-Schritt Brau-Assistenten!
                     </small>
                 </div>
 
-                <div style="text-align: center; color: #ccc; font-size: 11px; margin-top: 40px;">Brautag Version 3.6</div>
+                <div style="text-align: center; color: #ccc; font-size: 11px; margin-top: 40px;">Brautag Version 3.7</div>
             `;
         }
 
@@ -467,7 +526,7 @@
 
             const inhalt = document.getElementById('modal-inhalt');
             inhalt.innerHTML = `
-                <h3 style="color: #1565C0; margin-top: 0;">⚖️ Liter skalieren</h3>
+                <h3 style="color: #1565C0; margin-top: 0;">⚖️ Liter skalieren und Zutaten-Check</h3>
                 <div style="font-weight: bold; color: #333; margin-bottom: 10px;">🍺 ${escapeHtml(r.name)}</div>
                 
                 <p style="font-size: 12px; color: #555; margin-bottom: 10px;">Das Rezept ist ursprünglich für <b>${rezeptLiter} Liter</b> ausgelegt. Gib deine gewünschte Ausschlagmenge ein:</p>
@@ -475,7 +534,10 @@
                 <label class="label-style">Gewünschte Liter:</label>
                 <input type="number" step="1" id="skalier-liter" class="input-style" placeholder="${rezeptLiter}" value="">
 
-                <button class="btn-primary" onclick="starteSchrittFuerSchrittAssistent('${r.id}')">Weiter zum Brau-Assistenten ➔</button>
+                <button class="btn-check" onclick="fuehreZutatenCheckAus('${r.id}')">🔍 Zutaten-Check</button>
+                <div id="zutaten-check-ergebnis"></div>
+
+                <button class="btn-assistent-ausgegraut" onclick="starteSchrittFuerSchrittAssistent('${r.id}')">Weiter zum Brau-Assistenten ➔</button>
                 <button class="btn-secondary-action" onclick="oeffneRezeptAuswahlModal()" style="margin-top: 5px; width: 100%;">Zurück zur Auswahl</button>
             `;
             
@@ -483,6 +545,209 @@
                 const input = document.getElementById('skalier-liter');
                 if (input) input.focus();
             }, 50);
+        }
+
+        function parseJsonArrayFeld(wert) {
+            let arr = wert || [];
+            if (typeof arr === 'string') {
+                try { arr = JSON.parse(arr); } catch (e) { arr = []; }
+            }
+            return Array.isArray(arr) ? arr : [];
+        }
+
+        function bestandInZielEinheit(rohstoff, zielEinheit) {
+            if (!rohstoff) return 0;
+            const bestand = parseFloat(rohstoff.bestand) || 0;
+            const lagerEinheit = (rohstoff.einheit || '').toLowerCase().trim();
+            const ziel = (zielEinheit || '').toLowerCase().trim();
+
+            if (ziel === 'kg') {
+                if (lagerEinheit === 'g' || lagerEinheit === 'gramm') return bestand / 1000;
+                return bestand;
+            }
+            if (ziel === 'g' || ziel === 'gramm') {
+                if (lagerEinheit === 'kg') return bestand * 1000;
+                return bestand;
+            }
+            return bestand;
+        }
+
+        function findeLagerRohstoff(kategorie, name) {
+            const nameClean = (name || '').toLowerCase().trim();
+            if (!nameClean) return null;
+
+            const katLower = (kategorie || '').toLowerCase().trim();
+            const pool = katLower
+                ? alleRohstoffe.filter(item => (item.kategorie || '').toLowerCase().includes(katLower))
+                : alleRohstoffe;
+
+            const exakt = pool.find(item => (item.bezeichnung || '').toLowerCase().trim() === nameClean);
+            if (exakt) return exakt;
+
+            const teilTreffer = pool.find(item => {
+                const bez = (item.bezeichnung || '').toLowerCase();
+                return bez.includes(nameClean) || nameClean.includes(bez);
+            });
+            if (teilTreffer) return teilTreffer;
+
+            // Falls eine Zutat wie "Orangenschalen" im Rezept steht, auch über alle Rohstoffe suchen
+            return alleRohstoffe.find(item => {
+                const bez = (item.bezeichnung || '').toLowerCase();
+                return bez.includes(nameClean) || nameClean.includes(bez);
+            }) || null;
+        }
+
+        function findeHopfenAlternativenImLager(gesuchterRohstoff, gesuchterName) {
+            const nameLower = (gesuchterName || '').toLowerCase();
+            const zielTyp = (gesuchterRohstoff && (gesuchterRohstoff.hopfen_typ || gesuchterRohstoff.hopfentyp) || '').toLowerCase();
+            const zielAroma = (gesuchterRohstoff && gesuchterRohstoff.aromatik || '').toLowerCase();
+
+            const kandidaten = alleRohstoffe.filter(item => {
+                const istHopfen = (item.kategorie || '').toLowerCase().includes('hopfen');
+                const istAnderer = !(item.bezeichnung || '').toLowerCase().includes(nameLower);
+                const hatBestand = bestandInZielEinheit(item, 'g') > 0;
+                return istHopfen && istAnderer && hatBestand;
+            });
+
+            const bewertet = kandidaten.map(item => {
+                let score = 0;
+                const typ = (item.hopfen_typ || item.hopfentyp || '').toLowerCase();
+                const aroma = (item.aromatik || '').toLowerCase();
+
+                if (zielTyp && typ && typ === zielTyp) score += 2;
+                if (zielAroma && aroma) {
+                    const woerter = zielAroma.split(/[,;/\s]+/).filter(w => w.length > 2);
+                    if (woerter.some(w => aroma.includes(w))) score += 2;
+                }
+                return { item, score };
+            });
+
+            bewertet.sort((a, b) => b.score - a.score);
+
+            return bewertet.slice(0, 2).map(({ item }) => {
+                const g = Math.round(bestandInZielEinheit(item, 'g'));
+                return `${item.bezeichnung} (${g} g)`;
+            });
+        }
+
+        function sammleZutatenFuerCheck(r, gewuenschteLiter) {
+            const rezeptLiter = r.liter || 50;
+            const faktor = gewuenschteLiter / rezeptLiter;
+            const liste = [];
+
+            // 1. Malze
+            parseJsonArrayFeld(r.schuettung).forEach(m => {
+                const val = parseFloat(m.menge_kg !== undefined ? m.menge_kg : (m.menge !== undefined ? m.menge : (m.gewicht !== undefined ? m.gewicht : 0))) || 0;
+                const name = m.name || m.bezeichnung || m.malz || m.sorte || '';
+                if (name && val > 0) {
+                    liste.push({ kategorie: 'Malz', name, menge: val * faktor, einheit: 'kg' });
+                }
+            });
+
+            // 2. Hopfen & Klärmittel aus Vorderwürze, Kochen, Whirlpool, Kalthopfung
+            const hopfenQuellen = [r.vorderwuerzehopfung, r.hopfung, r.whirlpool, r.kalthopfung];
+            hopfenQuellen.forEach(feld => {
+                parseJsonArrayFeld(feld).forEach(h => {
+                    const val = parseFloat(h.menge_g !== undefined ? h.menge_g : (h.menge !== undefined ? h.menge : (h.gewicht !== undefined ? h.gewicht : 0))) || 0;
+                    const name = h.name || h.bezeichnung || h.hopfen || '';
+                    if (name && val > 0) {
+                        const istKlaermittel = name.toLowerCase().includes('irismoos');
+                        liste.push({
+                            kategorie: istKlaermittel ? 'Sonstiges' : 'Hopfen',
+                            name,
+                            menge: val * faktor,
+                            einheit: h.einheit || 'g'
+                        });
+                    }
+                });
+            });
+
+            // 3. Optionale Zusatz-/Gewürz-/Sonstiges-Felder (falls im Rezept vorhanden, z. B. Orangenschalen)
+            const zusatzQuellen = [r.zusatz, r.zutaten, r.sonstiges, r.gewuerze, r.zusaetze];
+            zusatzQuellen.forEach(feld => {
+                parseJsonArrayFeld(feld).forEach(z => {
+                    const val = parseFloat(z.menge_g !== undefined ? z.menge_g : (z.menge_kg !== undefined ? z.menge_kg : (z.menge || 0))) || 0;
+                    const name = z.name || z.bezeichnung || z.zutat || '';
+                    const einheit = z.einheit || (z.menge_kg !== undefined ? 'kg' : 'g');
+                    if (name && val > 0) {
+                        liste.push({ kategorie: 'Sonstiges', name, menge: val * faktor, einheit });
+                    }
+                });
+            });
+
+            // 4. Hefe
+            if (r.hefe) {
+                const rawHefeMenge = parseFloat(r.hefe_menge);
+                const basisHefe = !isNaN(rawHefeMenge) && rawHefeMenge > 0 ? rawHefeMenge : (rezeptLiter * 0.7);
+                const hefeEinheit = String(r.hefe_menge || '').toLowerCase().includes('kg') ? 'kg' : 'g';
+                liste.push({
+                    kategorie: 'Hefe',
+                    name: r.hefe,
+                    menge: basisHefe * faktor,
+                    einheit: hefeEinheit
+                });
+            }
+
+            return liste;
+        }
+
+        function fuehreZutatenCheckAus(rezeptId) {
+            const r = alleRezepte.find(item => String(item.id) === String(rezeptId));
+            const zielDiv = document.getElementById('zutaten-check-ergebnis');
+            if (!r || !zielDiv) return;
+
+            const inputFeld = document.getElementById('skalier-liter');
+            const gewuenschteLiter = (inputFeld && inputFeld.value !== "") ? parseFloat(inputFeld.value) : (r.liter || 50);
+
+            if (isNaN(gewuenschteLiter) || gewuenschteLiter <= 0) {
+                zielDiv.innerHTML = `<div class="check-liste-box"><div class="check-liste-titel">Bitte eine gültige Literzahl eingeben.</div></div>`;
+                return;
+            }
+
+            const zutaten = sammleZutatenFuerCheck(r, gewuenschteLiter);
+            const nachbestellen = [];
+
+            zutaten.forEach(z => {
+                const rohstoff = findeLagerRohstoff(z.kategorie, z.name);
+                const vorhanden = bestandInZielEinheit(rohstoff, z.einheit);
+
+                if (vorhanden < z.menge) {
+                    const fehltMenge = Math.max(0, z.menge - vorhanden);
+                    const einheit = z.einheit || (rohstoff && rohstoff.einheit) || 'g';
+                    const mengeText = einheit === 'kg' ? fehltMenge.toFixed(2) : Math.round(fehltMenge);
+                    const alternativen = z.kategorie === 'Hopfen' ? findeHopfenAlternativenImLager(rohstoff, z.name) : [];
+
+                    nachbestellen.push({
+                        name: z.name,
+                        kategorie: z.kategorie,
+                        text: `${mengeText} ${einheit} ${z.name}`,
+                        alternativen
+                    });
+                }
+            });
+
+            if (nachbestellen.length === 0) {
+                zielDiv.innerHTML = `
+                    <div class="check-liste-box alles-da">
+                        <div class="check-liste-titel">Alles im Lager vorhanden für ${gewuenschteLiter} L – nichts muss nachbestellt werden.</div>
+                    </div>
+                `;
+                return;
+            }
+
+            const listItemsHtml = nachbestellen.map(item => {
+                const altHtml = item.kategorie === 'Hopfen' && item.alternativen.length > 0
+                    ? `<div class="check-alt-hinweis">Alternative im Lager: ${item.alternativen.map(a => escapeHtml(a)).join(', ')}</div>`
+                    : '';
+                return `<li><b>${escapeHtml(item.text)}</b> nachbestellen${altHtml}</li>`;
+            }).join('');
+
+            zielDiv.innerHTML = `
+                <div class="check-liste-box">
+                    <div class="check-liste-titel">Nachbestellen für ${gewuenschteLiter} L:</div>
+                    <ul class="check-liste-ul">${listItemsHtml}</ul>
+                </div>
+            `;
         }
 
         function starteSchrittFuerSchrittAssistent(rezeptId) {
