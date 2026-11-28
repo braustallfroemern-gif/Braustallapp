@@ -265,6 +265,12 @@
             return `${yyyy}-${mm}-${dd}`;
         }
 
+        function letzterWochentagImMonat(jahr, monatIndex, zielWochentag) {
+            const letzterTag = new Date(jahr, monatIndex + 1, 0);
+            const differenz = (letzterTag.getDay() - zielWochentag + 7) % 7;
+            return new Date(jahr, monatIndex, letzterTag.getDate() - differenz);
+        }
+
         function zeigeKalenderAnsicht() {
             const app = document.getElementById('app');
             const monatsNamen = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -384,7 +390,7 @@
                 </select>
 
                 <label class="label-style">Bezeichnung:</label>
-                <input type="text" id="m-titel" placeholder="z.B. Brautag Pils" class="input-style">
+                <input type="text" id="m-titel" placeholder="z.B. Stammtisch" class="input-style">
 
                 <label class="label-style">Start-Datum:</label>
                 <input type="date" id="m-datum" class="input-style">
@@ -394,13 +400,8 @@
 
                 <label class="label-style">Wiederholung (Serie):</label>
                 <select id="m-wiederholung" class="input-style">
-                    <option value="0">Keine Wiederholung (Einmalig)</option>
-                    <option value="1">Alle 1 Woche</option>
-                    <option value="2">Alle 2 Wochen</option>
-                    <option value="3">Alle 3 Wochen</option>
-                    <option value="4">Alle 4 Wochen</option>
-                    <option value="6">Alle 6 Wochen</option>
-                    <option value="8">Alle 8 Wochen (2 Monate)</option>
+                    <option value="none">Keine Wiederholung (Einmalig)</option>
+                    <option value="letzter_montag">Jeden Monat am letzten Montag</option>
                 </select>
 
                 <button class="btn-primary" onclick="speichereNeuenTermin()">Termin(e) speichern</button>
@@ -539,7 +540,7 @@
             const kategorie = document.getElementById('m-kategorie').value;
             const datumStart = document.getElementById('m-datum').value;
             const uhrzeit = document.getElementById('m-uhrzeit').value.trim();
-            const wiederholungWochen = parseInt(document.getElementById('m-wiederholung').value);
+            const wiederholungModus = document.getElementById('m-wiederholung').value;
             const ersteller = sessionStorage.getItem('userVorname') || localStorage.getItem('userVornameCache') || "Mitglied";
 
             if (titel === "" || datumStart === "") {
@@ -556,30 +557,34 @@
             let einzufügendeEintraege = [];
             let endDatumGrenze = new Date(aktuellesJahr + 1, 11, 31);
 
-            if (wiederholungWochen === 0) {
+            if (wiederholungModus !== 'letzter_montag') {
                 einzufügendeEintraege.push({ titel, kategorie, datum: datumStart, uhrzeit, ersteller });
             } else {
                 const serieId = `serie_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-                const schrittTage = wiederholungWochen * 7;
-                let schrittIndex = 0;
+                const zielWochentag = 1; // Montag
+                let jahr = startDatumObj.getFullYear();
+                let monatIndex = startDatumObj.getMonth();
 
                 while (true) {
-                    const naechstesDatum = new Date(
-                        startDatumObj.getFullYear(),
-                        startDatumObj.getMonth(),
-                        startDatumObj.getDate() + (schrittIndex * schrittTage)
-                    );
-                    if (naechstesDatum > endDatumGrenze) break;
+                    const kandidat = letzterWochentagImMonat(jahr, monatIndex, zielWochentag);
+                    if (kandidat > endDatumGrenze) break;
 
-                    einzufügendeEintraege.push({
-                        titel,
-                        kategorie,
-                        datum: formatiereLokalesDatum(naechstesDatum),
-                        uhrzeit,
-                        ersteller,
-                        serie_id: serieId
-                    });
-                    schrittIndex++;
+                    if (kandidat >= startDatumObj) {
+                        einzufügendeEintraege.push({
+                            titel,
+                            kategorie,
+                            datum: formatiereLokalesDatum(kandidat),
+                            uhrzeit,
+                            ersteller,
+                            serie_id: serieId
+                        });
+                    }
+
+                    monatIndex++;
+                    if (monatIndex > 11) {
+                        monatIndex = 0;
+                        jahr++;
+                    }
                 }
             }
 
