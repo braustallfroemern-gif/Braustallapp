@@ -290,7 +290,14 @@
 
         <div class="section-box">
             <div class="section-title">1. Eckdaten & Zielwerte</div>
-            
+
+            <div class="section-box" style="background-color: #F1F8E9; border-color: #C5E1A5;">
+            <button type="button" class="btn-small" style="width: 100%; background-color: #2E7D32; color: white; border-color: #2E7D32; height: 42px; font-size: 13px;" onclick="oeffneMmuMImportDialog()">
+                📥 Rezept aus Maische, Malz und Mehr (JSON) importieren
+            </button>
+            <input type="file" id="mmum-json-input" accept=".json,application/json" style="display: none;" onchange="verarbeiteMmuMDatei(event)">
+       
+	 </div>
             <label class="label-style">Rezeptname:</label>
             <input type="text" id="rezept-name" class="input-style" placeholder="z.B. Braustall Kellerbier">
 
@@ -1648,6 +1655,241 @@
 
             alert(`🍻 Rezept "${name}" erfolgreich gespeichert!`);
             window.location.href = 'rezepte.html';
+        }
+function oeffneMmuMImportDialog() {
+            const input = document.getElementById('mmum-json-input');
+            if (!input) return;
+            input.value = '';
+            input.click();
+        }
+
+        function verarbeiteMmuMDatei(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const jsonObj = JSON.parse(e.target.result);
+                    importiereMmuMRezept(jsonObj);
+                } catch (err) {
+                    alert("Die ausgewählte Datei konnte nicht als gültiges JSON gelesen werden: " + err.message);
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+        }
+
+        function findePassendenBierstil(sortenText) {
+            if (!sortenText) return '';
+            const sLower = sortenText.toLowerCase();
+            const select = document.getElementById('bier-stil');
+            const optionen = select ? Array.from(select.options).map(o => o.value).filter(Boolean) : [];
+            const kandidaten = optionen.length > 0 ? optionen : Object.keys(BRAUWISSEN_BASISREZEPTE);
+
+            const exakt = kandidaten.find(k => k.toLowerCase() === sLower);
+            if (exakt) return exakt;
+
+            if (sLower.includes('ipa') || sLower.includes('india pale ale')) {
+                if (sLower.includes('double') || sLower.includes('imperial')) {
+                    return kandidaten.find(k => k.toLowerCase().includes('double')) || '';
+                }
+                return kandidaten.find(k => k.toLowerCase().includes('ipa')) || '';
+            }
+            if (sLower.includes('pale ale')) return kandidaten.find(k => k.toLowerCase().includes('pale ale')) || '';
+            if (sLower.includes('pils')) return kandidaten.find(k => k.toLowerCase().includes('pils')) || '';
+            if (sLower.includes('hell') || sLower.includes('lager')) return kandidaten.find(k => k.toLowerCase().includes('helles')) || '';
+            if (sLower.includes('keller') || sLower.includes('zwickel')) return kandidaten.find(k => k.toLowerCase().includes('keller')) || '';
+            if (sLower.includes('märzen') || sLower.includes('festbier')) return kandidaten.find(k => k.toLowerCase().includes('märzen')) || '';
+            if (sLower.includes('bock')) return kandidaten.find(k => k.toLowerCase().includes('bock')) || '';
+            if (sLower.includes('schwarz')) return kandidaten.find(k => k.toLowerCase().includes('schwarz')) || '';
+            if (sLower.includes('weizen') || sLower.includes('weißbier')) return kandidaten.find(k => k.toLowerCase().includes('weizen')) || '';
+            if (sLower.includes('stout')) return kandidaten.find(k => k.toLowerCase().includes('stout')) || '';
+            if (sLower.includes('porter')) return kandidaten.find(k => k.toLowerCase().includes('porter')) || '';
+            if (sLower.includes('saison')) return kandidaten.find(k => k.toLowerCase().includes('saison')) || '';
+            if (sLower.includes('kölsch')) return kandidaten.find(k => k.toLowerCase().includes('kölsch')) || '';
+            if (sLower.includes('altbier')) return kandidaten.find(k => k.toLowerCase().includes('altbier')) || '';
+            if (sLower.includes('rauch')) return kandidaten.find(k => k.toLowerCase().includes('rauch')) || '';
+
+            return kandidaten.find(k => sLower.includes(k.toLowerCase()) || k.toLowerCase().includes(sLower)) || '';
+        }
+
+        function importiereMmuMRezept(d) {
+            if (!d || typeof d !== 'object') {
+                alert("Ungültiges Rezeptformat in der JSON-Datei.");
+                return;
+            }
+
+            aktuellesRezeptId = null;
+            letztesBasisRezeptObjekt = null;
+
+            const hauptguss = parseFloat(d.Hauptguss) || 0;
+            const nachguss = parseFloat(d.Nachguss) || 0;
+            const ausschlagRoh = parseFloat(d.Ausschlagwuerze);
+            let liter = (!isNaN(ausschlagRoh) && ausschlagRoh > 0)
+                ? ausschlagRoh
+                : ((hauptguss + nachguss) > 0 ? Math.round((hauptguss + nachguss) * 0.85) : 20);
+            if (!liter || liter <= 0) liter = 20;
+
+            document.getElementById('rezept-name').value = (d.Name || '').trim();
+
+            const passenderStil = findePassendenBierstil(d.Sorte || '');
+            const stilSelect = document.getElementById('bier-stil');
+            if (stilSelect) {
+                stilSelect.value = passenderStil;
+                aktualisiereStilHinweise();
+            }
+
+            document.getElementById('ausschlag-liter').value = liter;
+            document.getElementById('stammwuerze').value = d.Stammwuerze !== undefined && d.Stammwuerze !== null ? d.Stammwuerze : '';
+            document.getElementById('ibu-wert').value = d.Bittere !== undefined && d.Bittere !== null ? d.Bittere : '';
+            document.getElementById('ebc-wert').value = d.Farbe !== undefined && d.Farbe !== null ? d.Farbe : '';
+
+            document.getElementById('hauptguss-liter').value = hauptguss > 0 ? hauptguss : '';
+            document.getElementById('nachguss-liter').value = nachguss > 0 ? nachguss : '';
+            document.getElementById('hauptguss-milchsaeure').value = '';
+            document.getElementById('nachguss-milchsaeure').value = '';
+            document.getElementById('hauptguss-salze').value = '';
+            document.getElementById('nachguss-salze').value = '';
+
+            // Malze (in kg umrechnen, falls in g angegeben)
+            const malzContainer = document.getElementById('malz-container');
+            malzContainer.innerHTML = '';
+            const malzeArr = Array.isArray(d.Malze) ? d.Malze : [];
+            if (malzeArr.length > 0) {
+                malzeArr.forEach(m => {
+                    const mName = (m.Name || m.Sorte || '').trim();
+                    const rohMenge = parseFloat(m.Menge) || 0;
+                    const einheit = (m.Einheit || 'g').toLowerCase().trim();
+                    const mengeKg = (einheit === 'kg') ? rohMenge : (rohMenge / 1000);
+                    const gerundetKg = Math.round(mengeKg * 1000) / 1000;
+                    fuegeMalzZeileHinzu(mName, gerundetKg > 0 ? gerundetKg : '');
+                });
+            } else {
+                fuegeMalzZeileHinzu();
+            }
+
+            // Rasten (Einmaischen, Rasten, Abmaischen)
+            const rastContainer = document.getElementById('rast-container');
+            rastContainer.innerHTML = '';
+            let hatRasten = false;
+
+            if (d.Einmaischtemperatur !== undefined && d.Einmaischtemperatur !== null && String(d.Einmaischtemperatur).trim() !== '') {
+                const einmaischTemp = parseFloat(d.Einmaischtemperatur);
+                if (!isNaN(einmaischTemp) && einmaischTemp > 0) {
+                    fuegeRastZeile('Einmaischen', einmaischTemp, 10);
+                    hatRasten = true;
+                }
+            }
+
+            const rastenArr = Array.isArray(d.Rasten) ? d.Rasten : [];
+            rastenArr.forEach((rst, idx) => {
+                const temp = parseFloat(rst.Temperatur !== undefined ? rst.Temperatur : rst.temperatur_c);
+                const dauer = parseFloat(rst.Zeit !== undefined ? rst.Zeit : rst.dauer_min) || 0;
+                if (!isNaN(temp) && temp > 0) {
+                    const bezeichnung = rst.Name || rst.name || (rastenArr.length === 1 ? 'Kombirast' : `Rast ${idx + 1}`);
+                    fuegeRastZeile(bezeichnung, temp, dauer);
+                    hatRasten = true;
+                }
+            });
+
+            if (d.Abmaischtemperatur !== undefined && d.Abmaischtemperatur !== null && String(d.Abmaischtemperatur).trim() !== '') {
+                const abmaischTemp = parseFloat(d.Abmaischtemperatur);
+                if (!isNaN(abmaischTemp) && abmaischTemp > 0) {
+                    fuegeRastZeile('Abmaischen', abmaischTemp, 5);
+                    hatRasten = true;
+                }
+            }
+
+            if (!hatRasten) {
+                fuegeRastZeile();
+            }
+
+            // Kochzeit
+            const kochzeit = parseInt(d.Kochzeit_Wuerze);
+            document.getElementById('kochzeit-gesamt').value = (!isNaN(kochzeit) && kochzeit > 0) ? kochzeit : 90;
+
+            // Vorderwürzehopfung (in MMuM meist leer)
+            const vwContainer = document.getElementById('vorderwuerze-container');
+            vwContainer.innerHTML = '';
+
+            // Hopfenkochen -> trennen in Kochgaben (Zeit > 0 und nicht Whirlpool) und Whirlpool
+            const kochContainer = document.getElementById('kochhopfen-container');
+            const wpContainer = document.getElementById('whirlpool-container');
+            kochContainer.innerHTML = '';
+            wpContainer.innerHTML = '';
+
+            const hopfenKochenArr = Array.isArray(d.Hopfenkochen) ? d.Hopfenkochen : [];
+            hopfenKochenArr.forEach(h => {
+                const hName = (h.Sorte || h.Name || '').trim();
+                const hMenge = parseFloat(h.Menge) || 0;
+                const hZeit = parseFloat(h.Zeit);
+                const hTyp = (h.Typ || '').toLowerCase().trim();
+
+                if (!hName || hMenge <= 0) return;
+
+                if (hTyp.includes('whirlpool') || hZeit === 0) {
+                    fuegeWhirlpoolHopfenZeileHinzu(hName, hMenge, 80);
+                } else {
+                    fuegeKochhopfenZeileHinzu(hName, hMenge, !isNaN(hZeit) ? hZeit : 60);
+                }
+            });
+
+            if (kochContainer.children.length === 0) {
+                fuegeKochhopfenZeileHinzu();
+            }
+
+            // Stopfhopfen -> Kalthopfung
+            const kaltContainer = document.getElementById('kalthopfen-container');
+            kaltContainer.innerHTML = '';
+            const stopfArr = Array.isArray(d.Stopfhopfen) ? d.Stopfhopfen : [];
+            stopfArr.forEach(s => {
+                const sName = (s.Sorte || s.Name || '').trim();
+                const sMenge = parseFloat(s.Menge) || 0;
+                if (sName && sMenge > 0) {
+                    fuegeKalthopfenZeileHinzu(sName, sMenge);
+                }
+            });
+
+            // Hefe & Gärung
+            const hefeName = (d.Hefe || '').trim();
+            const hefeSelect = document.getElementById('hefe-name');
+            if (hefeSelect) {
+                if (hefeName && !Array.from(hefeSelect.options).some(o => o.value === hefeName)) {
+                    const neuOpt = document.createElement('option');
+                    neuOpt.value = hefeName;
+                    neuOpt.textContent = `${hefeName} (Import)`;
+                    hefeSelect.insertBefore(neuOpt, hefeSelect.lastElementChild);
+                }
+                hefeSelect.value = hefeName;
+            }
+
+            const gaerTempRaw = d.Gaertemperatur !== undefined && d.Gaertemperatur !== null ? String(d.Gaertemperatur).trim() : '';
+            document.getElementById('gaer-temp').value = gaerTempRaw ? (gaerTempRaw.includes('°C') ? gaerTempRaw : `${gaerTempRaw} °C`) : '';
+
+            const hefeMengeInput = document.getElementById('hefe-menge');
+            hefeMengeInput.value = '';
+            hefeMengeInput.dataset.autoFilled = 'true';
+            berechneHefemengeEmpfehlung();
+
+            // Notizen & Tipps
+            const notizTeile = [];
+            if (d.Kurzbeschreibung && String(d.Kurzbeschreibung).trim()) {
+                notizTeile.push(String(d.Kurzbeschreibung).trim());
+            }
+            if (d.Anmerkung_Autor && String(d.Anmerkung_Autor).trim()) {
+                notizTeile.push("Anmerkung Autor:\n" + String(d.Anmerkung_Autor).trim());
+            }
+            if (d.Endvergaerungsgrad || d.Karbonisierung || d.Autor) {
+                const meta = [];
+                if (d.Autor) meta.push(`Autor: ${d.Autor}`);
+                if (d.Endvergaerungsgrad) meta.push(`EVG: ${d.Endvergaerungsgrad}%`);
+                if (d.Karbonisierung) meta.push(`Karbonisierung: ${d.Karbonisierung} g/L`);
+                notizTeile.push(meta.join(' • '));
+            }
+            document.getElementById('rezept-notizen').value = notizTeile.join('\n\n');
+
+            berechneBierFarbe();
+            alert(`📥 Rezept "${d.Name || 'Import'}" aus Maische, Malz und Mehr importiert! Bitte kurz prüfen und bei Bedarf speichern.`);
         }
     </script>
 </body>
