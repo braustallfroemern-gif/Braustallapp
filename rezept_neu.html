@@ -496,6 +496,8 @@
                         <option value="Untergärig">Untergärig</option>
                         <option value="Obergärig">Obergärig</option>
                     </select>
+
+
                 </div>
             </div>
 
@@ -1173,9 +1175,9 @@
             return html;
         }
 
-        function baueHopfenOptionen(aktuellerWert = '', mitIrish Moss = false) {
+        function baueHopfenOptionen(aktuellerWert = '', mitIrishMoss = false) {
             let html = `<option value="">-- Bitte wählen --</option>`;
-            if (mitIrish Moss) {
+            if (mitIrishMoss) {
                 html += `<option value="Irish Moss" ${aktuellerWert === 'Irish Moss' ? 'selected' : ''} style="font-weight: bold; color: #1565C0;">✨ Irish Moss</option>`;
             }
             let liste = [...lagerHopfenListe];
