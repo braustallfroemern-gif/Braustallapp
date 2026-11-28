@@ -291,13 +291,22 @@
         <div class="section-box">
             <div class="section-title">1. Eckdaten & Zielwerte</div>
 
-            <div class="section-box" style="background-color: #F1F8E9; border-color: #C5E1A5;">
-            <button type="button" class="btn-small" style="width: 100%; background-color: #2E7D32; color: white; border-color: #2E7D32; height: 42px; font-size: 13px;" onclick="oeffneMmuMImportDialog()">
+<div class="section-box" style="background-color: #E3F2FD; border-color: #90CAF9;">
+            <button type="button" class="btn-small" style="width: 100%; background-color: #1976D2; color: white; border-color: #1565C0; height: 42px; font-size: 13px;" onclick="oeffneMmuMImportDialog()">
                 📥 Rezept aus Maische, Malz und Mehr (JSON) importieren
             </button>
             <input type="file" id="mmum-json-input" accept=".json,application/json" style="display: none;" onchange="verarbeiteMmuMDatei(event)">
-       
-	 </div>
+        </div>
+
+
+
+
+
+
+
+
+
+         
             <label class="label-style">Rezeptname:</label>
             <input type="text" id="rezept-name" class="input-style" placeholder="z.B. Braustall Kellerbier">
 
@@ -1658,6 +1667,19 @@
             alert(`🍻 Rezept "${name}" erfolgreich gespeichert!`);
             window.location.href = 'rezepte.html';
         }
+
+
+
+
+
+
+
+
+
+
+
+
+
 function oeffneMmuMImportDialog() {
             const input = document.getElementById('mmum-json-input');
             if (!input) return;
@@ -1715,6 +1737,33 @@ function oeffneMmuMImportDialog() {
             return kandidaten.find(k => sLower.includes(k.toLowerCase()) || k.toLowerCase().includes(sLower)) || '';
         }
 
+        function erkenneRastArt(temp, roherName = '', anzahlRasten = 1) {
+            const nLower = String(roherName || '').toLowerCase().trim();
+            const erlaubte = ['Einmaischen', 'Gummirast', 'Eiweißrast', 'Kombirast', 'Maltoserast', 'Verzuckerungsrast', 'Abmaischen'];
+
+            const direkterTreffer = erlaubte.find(e => nLower.includes(e.toLowerCase()));
+            if (direkterTreffer) return direkterTreffer;
+
+            if (nLower.includes('maische') && !nLower.includes('ab')) return 'Einmaischen';
+            if (nLower.includes('abmais')) return 'Abmaischen';
+            if (nLower.includes('maltose')) return 'Maltoserast';
+            if (nLower.includes('verzucker')) return 'Verzuckerungsrast';
+            if (nLower.includes('eiweiß') || nLower.includes('eiweiss')) return 'Eiweißrast';
+            if (nLower.includes('gummi')) return 'Gummirast';
+            if (nLower.includes('kombi')) return 'Kombirast';
+
+            if (!isNaN(temp)) {
+                if (temp >= 75) return 'Abmaischen';
+                if (temp <= 48) return 'Gummirast';
+                if (temp <= 58) return 'Eiweißrast';
+                if (temp <= 65) return 'Maltoserast';
+                if (temp <= 69) return anzahlRasten === 1 ? 'Kombirast' : 'Maltoserast';
+                return 'Verzuckerungsrast';
+            }
+
+            return anzahlRasten === 1 ? 'Kombirast' : 'Maltoserast';
+        }
+
         function importiereMmuMRezept(d) {
             if (!d || typeof d !== 'object') {
                 alert("Ungültiges Rezeptformat in der JSON-Datei.");
@@ -1727,10 +1776,7 @@ function oeffneMmuMImportDialog() {
             const hauptguss = parseFloat(d.Hauptguss) || 0;
             const nachguss = parseFloat(d.Nachguss) || 0;
             const ausschlagRoh = parseFloat(d.Ausschlagwuerze);
-            let liter = (!isNaN(ausschlagRoh) && ausschlagRoh > 0)
-                ? ausschlagRoh
-                : ((hauptguss + nachguss) > 0 ? Math.round((hauptguss + nachguss) * 0.85) : 20);
-            if (!liter || liter <= 0) liter = 20;
+            let liter = (!isNaN(ausschlagRoh) && ausschlagRoh > 0) ? ausschlagRoh : 20;
 
             document.getElementById('rezept-name').value = (d.Name || '').trim();
 
@@ -1770,7 +1816,7 @@ function oeffneMmuMImportDialog() {
                 fuegeMalzZeileHinzu();
             }
 
-            // Rasten (Einmaischen, Rasten, Abmaischen)
+            // Rasten (Einmaischen, Rasten nach Temperatur, Abmaischen)
             const rastContainer = document.getElementById('rast-container');
             rastContainer.innerHTML = '';
             let hatRasten = false;
@@ -1784,11 +1830,12 @@ function oeffneMmuMImportDialog() {
             }
 
             const rastenArr = Array.isArray(d.Rasten) ? d.Rasten : [];
-            rastenArr.forEach((rst, idx) => {
+            rastenArr.forEach(rst => {
                 const temp = parseFloat(rst.Temperatur !== undefined ? rst.Temperatur : rst.temperatur_c);
                 const dauer = parseFloat(rst.Zeit !== undefined ? rst.Zeit : rst.dauer_min) || 0;
                 if (!isNaN(temp) && temp > 0) {
-                    const bezeichnung = rst.Name || rst.name || (rastenArr.length === 1 ? 'Kombirast' : `Rast ${idx + 1}`);
+                    const rohBez = rst.Name || rst.name || rst.Rast || '';
+                    const bezeichnung = erkenneRastArt(temp, rohBez, rastenArr.length);
                     fuegeRastZeile(bezeichnung, temp, dauer);
                     hatRasten = true;
                 }
@@ -1810,13 +1857,11 @@ function oeffneMmuMImportDialog() {
             const kochzeit = parseInt(d.Kochzeit_Wuerze);
             document.getElementById('kochzeit-gesamt').value = (!isNaN(kochzeit) && kochzeit > 0) ? kochzeit : 90;
 
-            // Vorderwürzehopfung (in MMuM meist leer)
+            // Vorderwürzehopfung, Kochgaben und Whirlpool trennen
             const vwContainer = document.getElementById('vorderwuerze-container');
-            vwContainer.innerHTML = '';
-
-            // Hopfenkochen -> trennen in Kochgaben (Zeit > 0 und nicht Whirlpool) und Whirlpool
             const kochContainer = document.getElementById('kochhopfen-container');
             const wpContainer = document.getElementById('whirlpool-container');
+            vwContainer.innerHTML = '';
             kochContainer.innerHTML = '';
             wpContainer.innerHTML = '';
 
@@ -1825,11 +1870,13 @@ function oeffneMmuMImportDialog() {
                 const hName = (h.Sorte || h.Name || '').trim();
                 const hMenge = parseFloat(h.Menge) || 0;
                 const hZeit = parseFloat(h.Zeit);
-                const hTyp = (h.Typ || '').toLowerCase().trim();
+                const hTyp = (h.Typ || h.Art || '').toLowerCase().trim();
 
                 if (!hName || hMenge <= 0) return;
 
-                if (hTyp.includes('whirlpool') || hZeit === 0) {
+                if (hTyp.includes('vorder') || hTyp.includes('fwh')) {
+                    fuegeVorderwuerzeHopfenZeileHinzu(hName, hMenge);
+                } else if (hTyp.includes('whirlpool') || hZeit === 0) {
                     fuegeWhirlpoolHopfenZeileHinzu(hName, hMenge, 80);
                 } else {
                     fuegeKochhopfenZeileHinzu(hName, hMenge, !isNaN(hZeit) ? hZeit : 60);
@@ -1893,6 +1940,9 @@ function oeffneMmuMImportDialog() {
             berechneBierFarbe();
             alert(`📥 Rezept "${d.Name || 'Import'}" aus Maische, Malz und Mehr importiert! Bitte kurz prüfen und bei Bedarf speichern.`);
         }
+
+
+
     </script>
 </body>
 </html>
