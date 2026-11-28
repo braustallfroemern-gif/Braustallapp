@@ -220,9 +220,26 @@
             box-shadow: 0 1px 3px rgba(0,0,0,0.05);
             cursor: pointer;
             user-select: none;
+            transition: border-color 0.25s ease, background-color 0.25s ease;
         }
         .bierglas-container:active {
             transform: scale(0.97);
+        }
+        .ebc-pill-meta {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+            text-align: left;
+        }
+        .ebc-pill-ist {
+            font-size: 11px;
+            font-weight: bold;
+            color: #1565C0;
+        }
+        .ebc-pill-soll {
+            font-size: 10px;
+            font-weight: 600;
+            color: #546E7A;
         }
         #bier-fluessigkeit, #bier-fluessigkeit-gross {
             transition: fill 0.5s ease-in-out;
@@ -239,6 +256,21 @@
             z-index: 2000;
             backdrop-filter: blur(5px);
             cursor: pointer;
+            padding: 20px;
+            box-sizing: border-box;
+            text-align: center;
+        }
+        .zoom-vergleich-box {
+            margin-top: 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 12px;
+            padding: 12px 16px;
+            max-width: 340px;
+            width: 100%;
+            color: #FFFFFF;
+            font-size: 13px;
+            line-height: 1.45;
         }
     </style>
 </head>
@@ -287,7 +319,7 @@
                 </div>
                 <div>
                     <label class="label-style">Geplante EBC (Farbe):</label>
-                    <input type="number" id="ebc-wert" class="input-style" placeholder="Empfohlen: -">
+                    <input type="number" id="ebc-wert" class="input-style" placeholder="Empfohlen: -" oninput="this.dataset.manual='true'; aktualisiereFarbVergleichAnzeige();">
                     <div id="hinweis-ebc" class="stil-hinweis">Zulässig: -</div>
                 </div>
             </div>
@@ -345,14 +377,17 @@
             <div class="section-title">
                 <span>3. Schüttung (Malz)</span>
                 
-                <div class="bierglas-container" onclick="oeffneGlasZoom()" title="Tippen für Großansicht">
-                    <svg id="bierglas-icon" width="22" height="30" viewBox="0 0 100 130" style="filter: drop-shadow(0px 1px 2px rgba(0,0,0,0.15));">
+                <div id="bierglas-pill" class="bierglas-container" onclick="oeffneGlasZoom()" title="Tippen für Soll/Ist-Vergleich & Großansicht">
+                    <svg id="bierglas-icon" width="22" height="30" viewBox="0 0 100 130" style="filter: drop-shadow(0px 1px 2px rgba(0,0,0,0.15)); flex-shrink: 0;">
                         <path d="M 20 22 Q 30 12 40 22 Q 50 12 60 22 Q 70 12 80 22 L 80 30 L 20 30 Z" fill="#FFFFFF" stroke="#D1D5DB" stroke-width="2"/>
                         <path id="bier-fluessigkeit" d="M 22 30 L 78 30 L 72 110 Q 50 118 28 110 Z" fill="#FFE699"/>
                         <path d="M 18 18 L 82 18 L 74 112 Q 50 120 26 112 Z" fill="none" stroke="#475569" stroke-width="6" stroke-linejoin="round" opacity="0.8"/>
                         <path d="M 26 26 L 32 26 L 30 105 L 28 105 Z" fill="#FFFFFF" opacity="0.4"/>
                     </svg>
-                    <span id="ebc-anzeige-label" style="font-size: 12px; font-weight: bold; color: #1565C0;">EBC</span>
+                    <div class="ebc-pill-meta">
+                        <span id="ebc-anzeige-label" class="ebc-pill-ist">Ist: - EBC</span>
+                        <span id="ebc-soll-label" class="ebc-pill-soll">Soll: -</span>
+                    </div>
                 </div>
 
                 <button class="btn-small" onclick="fuegeMalzZeileHinzu()">+ Malz</button>
@@ -493,7 +528,8 @@
         </svg>
         <div id="zoom-ebc-zahl" style="color: white; font-size: 32px; font-weight: bold; margin-top: 20px; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">-- EBC</div>
         <div id="zoom-ebc-bezeichnung" style="color: #BBDEFB; font-size: 16px; margin-top: 5px;">-</div>
-        <div style="color: #90CAF9; font-size: 12px; margin-top: 25px;">(Tippen zum Schließen)</div>
+        <div id="zoom-ebc-vergleich" class="zoom-vergleich-box">Kein geplanter EBC-Wert hinterlegt.</div>
+        <div style="color: #90CAF9; font-size: 12px; margin-top: 20px;">(Tippen zum Schließen)</div>
     </div>
 
     <script>
@@ -866,15 +902,56 @@
                 bierEbc = Math.round(srm * 1.97);
             }
             aktuellerBierEbc = bierEbc;
-            document.getElementById('ebc-anzeige-label').innerText = bierEbc > 0 ? `ca. ${bierEbc} EBC` : `- EBC`;
+
             const ebcInput = document.getElementById('ebc-wert');
-            if (bierEbc > 0 && (!ebcInput.value || ebcInput.dataset.autoFilled === 'true')) {
+            if (bierEbc > 0 && (!ebcInput.value || ebcInput.dataset.autoFilled === 'true') && ebcInput.dataset.manual !== 'true') {
                 ebcInput.value = bierEbc;
                 ebcInput.dataset.autoFilled = 'true';
             }
+
             const hex = ebcToRgbColor(bierEbc);
             document.getElementById('bier-fluessigkeit').setAttribute('fill', hex);
             document.getElementById('bier-fluessigkeit-gross').setAttribute('fill', hex);
+
+            aktualisiereFarbVergleichAnzeige();
+        }
+
+        function aktualisiereFarbVergleichAnzeige() {
+            const istEbc = aktuellerBierEbc;
+            const sollVal = parseFloat(document.getElementById('ebc-wert').value);
+            const hatSoll = !isNaN(sollVal) && sollVal > 0;
+
+            const istLabel = document.getElementById('ebc-anzeige-label');
+            const sollLabel = document.getElementById('ebc-soll-label');
+            const pill = document.getElementById('bierglas-pill');
+
+            istLabel.innerText = istEbc > 0 ? `Ist: ${istEbc} EBC` : `Ist: - EBC`;
+            sollLabel.innerText = hatSoll ? `Soll: ${sollVal} EBC` : `Soll: -`;
+
+            if (istEbc > 0 && hatSoll) {
+                const diff = istEbc - sollVal;
+                const absDiff = Math.abs(diff);
+                if (absDiff <= 2) {
+                    pill.style.borderColor = '#4CAF50';
+                    pill.style.backgroundColor = '#F1F8E9';
+                    sollLabel.style.color = '#2E7D32';
+                    sollLabel.innerText = `Soll: ${sollVal} (✓)`;
+                } else if (diff < 0) {
+                    pill.style.borderColor = '#FFB300';
+                    pill.style.backgroundColor = '#FFFDE7';
+                    sollLabel.style.color = '#E65100';
+                    sollLabel.innerText = `Soll: ${sollVal} (-${absDiff})`;
+                } else {
+                    pill.style.borderColor = '#FB8C00';
+                    pill.style.backgroundColor = '#FFF3E0';
+                    sollLabel.style.color = '#C62828';
+                    sollLabel.innerText = `Soll: ${sollVal} (+${absDiff})`;
+                }
+            } else {
+                pill.style.borderColor = '#BBDEFB';
+                pill.style.backgroundColor = '#FFFFFF';
+                sollLabel.style.color = '#546E7A';
+            }
         }
 
         function ebcToRgbColor(ebc) {
@@ -897,9 +974,32 @@
         }
 
         function oeffneGlasZoom() {
-            const ebc = aktuellerBierEbc || parseFloat(document.getElementById('ebc-wert').value) || 0;
-            document.getElementById('zoom-ebc-zahl').innerText = ebc > 0 ? `ca. ${ebc} EBC` : '-- EBC';
-            document.getElementById('zoom-ebc-bezeichnung').innerText = ebcZuBezeichnung(ebc);
+            const istEbc = aktuellerBierEbc || 0;
+            const sollVal = parseFloat(document.getElementById('ebc-wert').value);
+            const hatSoll = !isNaN(sollVal) && sollVal > 0;
+
+            document.getElementById('zoom-ebc-zahl').innerText = istEbc > 0 ? `Ist: ${istEbc} EBC` : '-- EBC';
+            document.getElementById('zoom-ebc-bezeichnung').innerText = ebcZuBezeichnung(istEbc);
+
+            const vergleichBox = document.getElementById('zoom-ebc-vergleich');
+            if (!hatSoll) {
+                vergleichBox.innerHTML = `Geplant (Soll): <b>nicht angegeben</b><br><span style="color:#CFD8DC; font-size:12px;">Trage oben „Geplante EBC“ ein, um Soll und Schüttung direkt zu vergleichen.</span>`;
+            } else if (istEbc <= 0) {
+                vergleichBox.innerHTML = `Geplant (Soll): <b>${sollVal} EBC</b> · Schüttung (Ist): <b>0 EBC</b><br><span style="color:#FFE082; font-size:12px;">Noch kein Malz eingetragen.</span>`;
+            } else {
+                const diff = istEbc - sollVal;
+                const absDiff = Math.abs(diff);
+                let hinweis = '';
+                if (absDiff <= 2) {
+                    hinweis = `<span style="color:#A5D6A7; font-weight:bold;">✓ Passt super zum geplanten Zielwert.</span>`;
+                } else if (diff < 0) {
+                    hinweis = `<span style="color:#FFE082; font-weight:bold;">Zu hell (${absDiff} EBC unter Soll) – etwas dunkleres Malz oder mehr Schüttung einplanen.</span>`;
+                } else {
+                    hinweis = `<span style="color:#FFAB91; font-weight:bold;">Zu dunkel (${absDiff} EBC über Soll) – dunkles Malz reduzieren oder heller schütten.</span>`;
+                }
+                vergleichBox.innerHTML = `Schüttung (Ist): <b>${istEbc} EBC</b> · Geplant (Soll): <b>${sollVal} EBC</b><br><div style="margin-top:6px;">${hinweis}</div>`;
+            }
+
             document.getElementById('glas-zoom-overlay').style.display = 'flex';
         }
         function schliesseGlasZoom() { document.getElementById('glas-zoom-overlay').style.display = 'none'; }
@@ -962,7 +1062,7 @@
             div.innerHTML = `
                 <select class="select-style kochhopfen-select" style="margin:0;" onchange="pruefeHopfenAuswahl(this)">${baueHopfenOptionen(name, true)}</select>
                 <input type="number" step="1" class="input-style kochhopfen-menge" value="${menge}" style="margin:0;">
-                <input type="number" class="input-style kochhopfen-zeit" value="${zeit}" style="margin:0;">
+                <input type="number" step="1" class="input-style kochhopfen-zeit" value="${zeit}" style="margin:0;">
                 <button class="btn-delete" onclick="this.parentElement.remove()">X</button>
             `;
             container.appendChild(div);
@@ -975,7 +1075,7 @@
             div.innerHTML = `
                 <select class="select-style wp-select" style="margin:0;" onchange="pruefeHopfenAuswahl(this)">${baueHopfenOptionen(name, false)}</select>
                 <input type="number" step="1" class="input-style wp-menge" value="${menge}" style="margin:0;">
-                <input type="number" class="input-style wp-temp" value="${temp}" style="margin:0;">
+                <input type="number" step="1" class="input-style wp-temp" value="${temp}" style="margin:0;">
                 <button class="btn-delete" onclick="this.parentElement.remove()">X</button>
             `;
             container.appendChild(div);
@@ -1000,7 +1100,10 @@
             document.getElementById('ausschlag-liter').value = r.liter || 50;
             document.getElementById('stammwuerze').value = r.stammwuerze || '';
             document.getElementById('ibu-wert').value = r.ibu || '';
-            document.getElementById('ebc-wert').value = r.ebc || '';
+            const ebcInput = document.getElementById('ebc-wert');
+            ebcInput.value = r.ebc || '';
+            ebcInput.dataset.autoFilled = 'true';
+            delete ebcInput.dataset.manual;
             
             document.getElementById('hauptguss-liter').value = r.hauptguss || '';
             document.getElementById('nachguss-liter').value = r.nachguss || '';
