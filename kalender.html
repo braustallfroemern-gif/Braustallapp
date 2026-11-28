@@ -250,6 +250,21 @@
             }
         }
 
+        function parseLokalesDatum(datumStr) {
+            const teile = (datumStr || '').split('-').map(Number);
+            if (teile.length === 3 && !teile.some(isNaN)) {
+                return new Date(teile[0], teile[1] - 1, teile[2]);
+            }
+            return null;
+        }
+
+        function formatiereLokalesDatum(dateObj) {
+            const yyyy = dateObj.getFullYear();
+            const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const dd = String(dateObj.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
         function zeigeKalenderAnsicht() {
             const app = document.getElementById('app');
             const monatsNamen = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
@@ -314,7 +329,7 @@
             if (wochentagStart === -1) wochentagStart = 6;
 
             const anzahlTage = new Date(aktuellesJahr, aktuellerMonat + 1, 0).getDate();
-            const heuteString = new Date().toISOString().split('T')[0];
+            const heuteString = formatiereLokalesDatum(new Date());
 
             for (let i = 0; i < wochentagStart; i++) {
                 const leeresFeld = document.createElement('div');
@@ -431,9 +446,39 @@
             overlay.style.display = 'flex';
         }
 
+        function findeSerienTermine(termin) {
+            if (!termin) return [];
+            if (termin.serie_id) {
+                return alleTermine.filter(item => String(item.serie_id) === String(termin.serie_id));
+            }
+            const startObj = parseLokalesDatum(termin.datum);
+            if (!startObj) return [];
+            const gesuchterWochentag = startObj.getDay();
+
+            return alleTermine.filter(item => {
+                if (String(item.id) === String(termin.id)) return true;
+                const dObj = parseLokalesDatum(item.datum);
+                if (!dObj) return false;
+                return (
+                    (item.titel || '') === (termin.titel || '') &&
+                    (item.kategorie || '') === (termin.kategorie || '') &&
+                    (item.uhrzeit || '') === (termin.uhrzeit || '') &&
+                    (item.ersteller || '') === (termin.ersteller || '') &&
+                    dObj.getDay() === gesuchterWochentag
+                );
+            });
+        }
+
         async function oeffneTerminBearbeitenModal(id) {
             const t = alleTermine.find(item => String(item.id) === String(id));
             if (!t) return;
+
+            const serienTreffer = findeSerienTermine(t);
+            const istSerie = serienTreffer.length > 1;
+
+            const loeschButtonHtml = istSerie
+                ? `<button style="background-color: #D32F2F; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-size: 15px; font-weight: bold; margin-top: 10px; cursor: pointer;" onclick="oeffneSerienLoeschAuswahl('${t.id}')">🗑 Termin / Serie löschen</button>`
+                : `<button style="background-color: #D32F2F; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-size: 15px; font-weight: bold; margin-top: 10px; cursor: pointer;" onclick="loescheTermin('${t.id}')">🗑 Termin löschen</button>`;
 
             const inhalt = document.getElementById('modal-inhalt');
             inhalt.innerHTML = `
@@ -458,8 +503,30 @@
                 <p style="font-size: 13px; color: #555; margin: 12px 0;">👤 Erstellt von: <strong>${t.ersteller || 'Unbekannt'}</strong></p>
 
                 <button class="btn-primary" onclick="aktualisiereTermin('${t.id}')">Änderungen speichern</button>
-                <button style="background-color: #D32F2F; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-size: 15px; font-weight: bold; margin-top: 10px; cursor: pointer;" onclick="loescheTermin('${t.id}')">🗑️️ Termin löschen</button>
+                ${loeschButtonHtml}
                 <button class="btn-secondary" onclick="schliesseModal()">Abbrechen</button>
+            `;
+        }
+
+        function oeffneSerienLoeschAuswahl(id) {
+            const t = alleTermine.find(item => String(item.id) === String(id));
+            if (!t) return;
+
+            const serienTreffer = findeSerienTermine(t);
+            const inhalt = document.getElementById('modal-inhalt');
+            inhalt.innerHTML = `
+                <h3 style="color: #C62828; margin-top: 0; font-size: 18px;">Serientermin löschen</h3>
+                <p style="font-size: 14px; color: #333; line-height: 1.5; margin-bottom: 16px;">
+                    Der Termin <strong>"${t.titel}"</strong> gehört zu einer Serie (${serienTreffer.length} Termine). Wie möchtest du löschen?
+                </p>
+
+                <button style="background-color: #E65100; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-size: 15px; font-weight: bold; margin-bottom: 8px; cursor: pointer;" onclick="loescheTermin('${t.id}')">
+                    Nur diesen einzelnen Termin löschen
+                </button>
+                <button style="background-color: #D32F2F; color: white; border: none; padding: 12px; width: 100%; border-radius: 8px; font-size: 15px; font-weight: bold; margin-bottom: 8px; cursor: pointer;" onclick="loescheGanzeSerie('${t.id}')">
+                    🗑 Ganze Serie löschen (${serienTreffer.length} Termine)
+                </button>
+                <button class="btn-secondary" onclick="oeffneTerminBearbeitenModal('${t.id}')">Zurück</button>
             `;
         }
 
@@ -480,21 +547,39 @@
                 return;
             }
 
+            const startDatumObj = parseLokalesDatum(datumStart);
+            if (!startDatumObj) {
+                alert("Bitte gib ein gültiges Startdatum ein.");
+                return;
+            }
+
             let einzufügendeEintraege = [];
-            let aktuellesDatum = new Date(datumStart);
             let endDatumGrenze = new Date(aktuellesJahr + 1, 11, 31);
 
             if (wiederholungWochen === 0) {
                 einzufügendeEintraege.push({ titel, kategorie, datum: datumStart, uhrzeit, ersteller });
             } else {
-                while (aktuellesDatum <= endDatumGrenze) {
-                    let yyyy = aktuellesDatum.getFullYear();
-                    let mm = String(aktuellesDatum.getMonth() + 1).padStart(2, '0');
-                    let dd = String(aktuellesDatum.getDate()).padStart(2, '0');
-                    let datString = `${yyyy}-${mm}-${dd}`;
+                const serieId = `serie_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+                const schrittTage = wiederholungWochen * 7;
+                let schrittIndex = 0;
 
-                    einzufügendeEintraege.push({ titel, kategorie, datum: datString, uhrzeit, ersteller });
-                    aktuellesDatum.setDate(aktuellesDatum.getDate() + (wiederholungWochen * 7));
+                while (true) {
+                    const naechstesDatum = new Date(
+                        startDatumObj.getFullYear(),
+                        startDatumObj.getMonth(),
+                        startDatumObj.getDate() + (schrittIndex * schrittTage)
+                    );
+                    if (naechstesDatum > endDatumGrenze) break;
+
+                    einzufügendeEintraege.push({
+                        titel,
+                        kategorie,
+                        datum: formatiereLokalesDatum(naechstesDatum),
+                        uhrzeit,
+                        ersteller,
+                        serie_id: serieId
+                    });
+                    schrittIndex++;
                 }
             }
 
@@ -547,6 +632,32 @@
             }
 
             alert("Termin gelöscht.");
+            schliesseModal();
+            await ladeTermineAusDatenbank();
+            zeigeKalenderAnsicht();
+        }
+
+        async function loescheGanzeSerie(id) {
+            const t = alleTermine.find(item => String(item.id) === String(id));
+            if (!t) return;
+
+            const serienTreffer = findeSerienTermine(t);
+            const idsZumLoeschen = serienTreffer.map(item => item.id);
+            if (idsZumLoeschen.length === 0) return;
+
+            if (!confirm(`Möchtest du wirklich die ganze Serie (${idsZumLoeschen.length} Termine) löschen?`)) return;
+
+            const { error } = await _supabase
+                .from('termine')
+                .delete()
+                .in('id', idsZumLoeschen);
+
+            if (error) {
+                alert("Fehler beim Löschen der Serie: " + error.message);
+                return;
+            }
+
+            alert(`${idsZumLoeschen.length} Serientermine gelöscht.`);
             schliesseModal();
             await ladeTermineAusDatenbank();
             zeigeKalenderAnsicht();
