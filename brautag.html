@@ -223,7 +223,7 @@
             border-radius: 8px;
             padding: 10px 12px;
             margin: 8px 0 12px 0;
-            font-size: 13px;
+            font-size: 12px;
         }
         .check-liste-box.alles-da {
             background: #E8F5E9;
@@ -233,21 +233,23 @@
             font-weight: bold;
             color: #BF360C;
             margin-bottom: 6px;
+            font-size: 13px;
         }
         .check-liste-box.alles-da .check-liste-titel {
             color: #2E7D32;
         }
         .check-liste-ul {
             margin: 0;
-            padding-left: 18px;
+            padding-left: 16px;
         }
         .check-liste-ul li {
-            margin-bottom: 6px;
+            margin-bottom: 7px;
             color: #333;
+            line-height: 1.4;
         }
-        .check-alt-hinweis {
+        .check-details {
             font-size: 11px;
-            color: #37474F;
+            color: #455A64;
             margin-top: 2px;
         }
 
@@ -356,7 +358,7 @@
                     </small>
                 </div>
 
-                <div style="text-align: center; color: #ccc; font-size: 11px; margin-top: 40px;">Brautag Version 3.7</div>
+                <div style="text-align: center; color: #ccc; font-size: 11px; margin-top: 40px;">Brautag Version 3.8</div>
             `;
         }
 
@@ -555,6 +557,26 @@
             return Array.isArray(arr) ? arr : [];
         }
 
+        function normalisiereZutatText(text) {
+            return (text || '')
+                .toLowerCase()
+                .replace(/irisch\s*moos|irish\s*moss/g, 'irismoos')
+                .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+                .replace(/[^a-z0-9]/g, '');
+        }
+
+        function istGleicheZutat(a, b) {
+            const na = normalisiereZutatText(a);
+            const nb = normalisiereZutatText(b);
+            if (!na || !nb) return false;
+            if (na === nb) return true;
+            if (na.includes(nb) || nb.includes(na)) {
+                const kuerzer = na.length < nb.length ? na : nb;
+                return kuerzer.length >= 4;
+            }
+            return false;
+        }
+
         function bestandInZielEinheit(rohstoff, zielEinheit) {
             if (!rohstoff) return 0;
             const bestand = parseFloat(rohstoff.bestand) || 0;
@@ -573,7 +595,7 @@
         }
 
         function findeLagerRohstoff(kategorie, name) {
-            const nameClean = (name || '').toLowerCase().trim();
+            const nameClean = (name || '').trim();
             if (!nameClean) return null;
 
             const katLower = (kategorie || '').toLowerCase().trim();
@@ -581,30 +603,26 @@
                 ? alleRohstoffe.filter(item => (item.kategorie || '').toLowerCase().includes(katLower))
                 : alleRohstoffe;
 
-            const exakt = pool.find(item => (item.bezeichnung || '').toLowerCase().trim() === nameClean);
-            if (exakt) return exakt;
+            const exaktInKat = pool.find(item => normalisiereZutatText(item.bezeichnung) === normalisiereZutatText(nameClean));
+            if (exaktInKat) return exaktInKat;
 
-            const teilTreffer = pool.find(item => {
-                const bez = (item.bezeichnung || '').toLowerCase();
-                return bez.includes(nameClean) || nameClean.includes(bez);
-            });
-            if (teilTreffer) return teilTreffer;
+            const aehnlichInKat = pool.find(item => istGleicheZutat(item.bezeichnung, nameClean));
+            if (aehnlichInKat) return aehnlichInKat;
 
-            // Falls eine Zutat wie "Orangenschalen" im Rezept steht, auch über alle Rohstoffe suchen
-            return alleRohstoffe.find(item => {
-                const bez = (item.bezeichnung || '').toLowerCase();
-                return bez.includes(nameClean) || nameClean.includes(bez);
-            }) || null;
+            // Falls eine Zutat wie "Orangenschalen" oder "Irismoos" in einer anderen Kategorie liegt
+            const exaktGesamt = alleRohstoffe.find(item => normalisiereZutatText(item.bezeichnung) === normalisiereZutatText(nameClean));
+            if (exaktGesamt) return exaktGesamt;
+
+            return alleRohstoffe.find(item => istGleicheZutat(item.bezeichnung, nameClean)) || null;
         }
 
         function findeHopfenAlternativenImLager(gesuchterRohstoff, gesuchterName) {
-            const nameLower = (gesuchterName || '').toLowerCase();
             const zielTyp = (gesuchterRohstoff && (gesuchterRohstoff.hopfen_typ || gesuchterRohstoff.hopfentyp) || '').toLowerCase();
             const zielAroma = (gesuchterRohstoff && gesuchterRohstoff.aromatik || '').toLowerCase();
 
             const kandidaten = alleRohstoffe.filter(item => {
                 const istHopfen = (item.kategorie || '').toLowerCase().includes('hopfen');
-                const istAnderer = !(item.bezeichnung || '').toLowerCase().includes(nameLower);
+                const istAnderer = !istGleicheZutat(item.bezeichnung, gesuchterName);
                 const hatBestand = bestandInZielEinheit(item, 'g') > 0;
                 return istHopfen && istAnderer && hatBestand;
             });
@@ -626,22 +644,41 @@
 
             return bewertet.slice(0, 2).map(({ item }) => {
                 const g = Math.round(bestandInZielEinheit(item, 'g'));
-                return `${item.bezeichnung} (${g} g)`;
+                return `${item.bezeichnung} (${g} g im Lager)`;
             });
         }
 
         function sammleZutatenFuerCheck(r, gewuenschteLiter) {
             const rezeptLiter = r.liter || 50;
             const faktor = gewuenschteLiter / rezeptLiter;
-            const liste = [];
+            const aggregiert = new Map();
+
+            const hinzufuegen = (kategorie, name, menge, einheit) => {
+                const cleanName = (name || '').trim();
+                const numMenge = parseFloat(menge) || 0;
+                if (!cleanName || numMenge <= 0) return;
+
+                const zielEinheit = (einheit || 'g').toLowerCase().trim() === 'kg' ? 'kg' : 'g';
+                const schluessel = `${kategorie.toLowerCase()}__${normalisiereZutatText(cleanName)}__${zielEinheit}`;
+
+                if (aggregiert.has(schluessel)) {
+                    const bestehend = aggregiert.get(schluessel);
+                    bestehend.menge += numMenge * faktor;
+                } else {
+                    aggregiert.set(schluessel, {
+                        kategorie,
+                        name: cleanName,
+                        menge: numMenge * faktor,
+                        einheit: zielEinheit
+                    });
+                }
+            };
 
             // 1. Malze
             parseJsonArrayFeld(r.schuettung).forEach(m => {
                 const val = parseFloat(m.menge_kg !== undefined ? m.menge_kg : (m.menge !== undefined ? m.menge : (m.gewicht !== undefined ? m.gewicht : 0))) || 0;
                 const name = m.name || m.bezeichnung || m.malz || m.sorte || '';
-                if (name && val > 0) {
-                    liste.push({ kategorie: 'Malz', name, menge: val * faktor, einheit: 'kg' });
-                }
+                hinzufuegen('Malz', name, val, 'kg');
             });
 
             // 2. Hopfen & Klärmittel aus Vorderwürze, Kochen, Whirlpool, Kalthopfung
@@ -651,27 +688,20 @@
                     const val = parseFloat(h.menge_g !== undefined ? h.menge_g : (h.menge !== undefined ? h.menge : (h.gewicht !== undefined ? h.gewicht : 0))) || 0;
                     const name = h.name || h.bezeichnung || h.hopfen || '';
                     if (name && val > 0) {
-                        const istKlaermittel = name.toLowerCase().includes('irismoos');
-                        liste.push({
-                            kategorie: istKlaermittel ? 'Sonstiges' : 'Hopfen',
-                            name,
-                            menge: val * faktor,
-                            einheit: h.einheit || 'g'
-                        });
+                        const istKlaermittel = normalisiereZutatText(name).includes('irismoos');
+                        hinzufuegen(istKlaermittel ? 'Sonstiges' : 'Hopfen', name, val, h.einheit || 'g');
                     }
                 });
             });
 
-            // 3. Optionale Zusatz-/Gewürz-/Sonstiges-Felder (falls im Rezept vorhanden, z. B. Orangenschalen)
+            // 3. Optionale Zusatz-/Gewürz-/Sonstiges-Felder (z. B. Orangenschalen)
             const zusatzQuellen = [r.zusatz, r.zutaten, r.sonstiges, r.gewuerze, r.zusaetze];
             zusatzQuellen.forEach(feld => {
                 parseJsonArrayFeld(feld).forEach(z => {
                     const val = parseFloat(z.menge_g !== undefined ? z.menge_g : (z.menge_kg !== undefined ? z.menge_kg : (z.menge || 0))) || 0;
                     const name = z.name || z.bezeichnung || z.zutat || '';
                     const einheit = z.einheit || (z.menge_kg !== undefined ? 'kg' : 'g');
-                    if (name && val > 0) {
-                        liste.push({ kategorie: 'Sonstiges', name, menge: val * faktor, einheit });
-                    }
+                    hinzufuegen('Sonstiges', name, val, einheit);
                 });
             });
 
@@ -680,15 +710,15 @@
                 const rawHefeMenge = parseFloat(r.hefe_menge);
                 const basisHefe = !isNaN(rawHefeMenge) && rawHefeMenge > 0 ? rawHefeMenge : (rezeptLiter * 0.7);
                 const hefeEinheit = String(r.hefe_menge || '').toLowerCase().includes('kg') ? 'kg' : 'g';
-                liste.push({
-                    kategorie: 'Hefe',
-                    name: r.hefe,
-                    menge: basisHefe * faktor,
-                    einheit: hefeEinheit
-                });
+                hinzufuegen('Hefe', r.hefe, basisHefe, hefeEinheit);
             }
 
-            return liste;
+            return Array.from(aggregiert.values());
+        }
+
+        function formatiereMenge(wert, einheit) {
+            if (einheit === 'kg') return `${Number(wert).toFixed(2)} kg`;
+            return `${Math.round(wert)} g`;
         }
 
         function fuehreZutatenCheckAus(rezeptId) {
@@ -709,18 +739,28 @@
 
             zutaten.forEach(z => {
                 const rohstoff = findeLagerRohstoff(z.kategorie, z.name);
-                const vorhanden = bestandInZielEinheit(rohstoff, z.einheit);
+                const vorhandenInZiel = bestandInZielEinheit(rohstoff, z.einheit);
 
-                if (vorhanden < z.menge) {
-                    const fehltMenge = Math.max(0, z.menge - vorhanden);
-                    const einheit = z.einheit || (rohstoff && rohstoff.einheit) || 'g';
-                    const mengeText = einheit === 'kg' ? fehltMenge.toFixed(2) : Math.round(fehltMenge);
+                if (!rohstoff || vorhandenInZiel < z.menge) {
+                    const fehltMenge = Math.max(0, z.menge - vorhandenInZiel);
+                    const lagerEinheit = (rohstoff && rohstoff.einheit) ? rohstoff.einheit : z.einheit;
+                    const lagerBestandRaw = rohstoff ? (parseFloat(rohstoff.bestand) || 0) : 0;
+                    const lagerBestandText = lagerEinheit.toLowerCase() === 'kg'
+                        ? `${lagerBestandRaw.toFixed(2)} ${lagerEinheit}`
+                        : `${Math.round(lagerBestandRaw)} ${lagerEinheit}`;
+
+                    const benoetigtText = formatiereMenge(z.menge, z.einheit);
+                    const fehltText = formatiereMenge(fehltMenge, z.einheit);
+
                     const alternativen = z.kategorie === 'Hopfen' ? findeHopfenAlternativenImLager(rohstoff, z.name) : [];
 
                     nachbestellen.push({
                         name: z.name,
                         kategorie: z.kategorie,
-                        text: `${mengeText} ${einheit} ${z.name}`,
+                        fehltText,
+                        benoetigtText,
+                        lagerBestandText,
+                        gefundenImLager: Boolean(rohstoff),
                         alternativen
                     });
                 }
@@ -736,10 +776,21 @@
             }
 
             const listItemsHtml = nachbestellen.map(item => {
+                const lagerInfo = item.gefundenImLager
+                    ? `im Lager: ${item.lagerBestandText}, benötigt: ${item.benoetigtText}`
+                    : `nicht im Lager gefunden, benötigt: ${item.benoetigtText}`;
+
                 const altHtml = item.kategorie === 'Hopfen' && item.alternativen.length > 0
                     ? `<div class="check-alt-hinweis">Alternative im Lager: ${item.alternativen.map(a => escapeHtml(a)).join(', ')}</div>`
                     : '';
-                return `<li><b>${escapeHtml(item.text)}</b> nachbestellen${altHtml}</li>`;
+
+                return `
+                    <li>
+                        <b>${escapeHtml(item.fehltText)} ${escapeHtml(item.name)}</b> nachbestellen
+                        <div class="check-details">(${escapeHtml(lagerInfo)})</div>
+                        ${altHtml}
+                    </li>
+                `;
             }).join('');
 
             zielDiv.innerHTML = `
