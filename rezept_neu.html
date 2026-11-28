@@ -846,18 +846,24 @@
 
         function berechneBierFarbe() {
             const liter = parseFloat(document.getElementById('ausschlag-liter').value) || 50;
-            let ebcKgSumme = 0;
+            const gallonen = liter * 0.264172;
+            let mcuSumme = 0;
             document.querySelectorAll('#malz-container > div').forEach(row => {
                 const select = row.querySelector('.malz-select');
                 const menge = parseFloat(row.querySelector('.malz-menge').value) || 0;
                 if (select && select.selectedIndex >= 0) {
                     const ebc = parseFloat(select.options[select.selectedIndex].getAttribute('data-ebc')) || 3.5;
-                    if (menge > 0) ebcKgSumme += (menge * ebc);
+                    if (menge > 0 && gallonen > 0) {
+                        const lbs = menge * 2.20462;
+                        const lovibond = (ebc / 1.97 + 0.76) / 1.3546;
+                        mcuSumme += (lbs * lovibond) / gallonen;
+                    }
                 }
             });
             let bierEbc = 0;
-            if (ebcKgSumme > 0 && liter > 0) {
-                bierEbc = Math.round(((ebcKgSumme / liter) * 6.8) + 2.5);
+            if (mcuSumme > 0) {
+                const srm = 1.4922 * Math.pow(mcuSumme, 0.6859);
+                bierEbc = Math.round(srm * 1.97);
             }
             aktuellerBierEbc = bierEbc;
             document.getElementById('ebc-anzeige-label').innerText = bierEbc > 0 ? `ca. ${bierEbc} EBC` : `- EBC`;
