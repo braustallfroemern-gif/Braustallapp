@@ -319,7 +319,7 @@
                 </div>
                 <div>
                     <label class="label-style">Geplante EBC (Farbe):</label>
-                    <input type="number" id="ebc-wert" class="input-style" placeholder="Empfohlen: -" oninput="this.dataset.manual='true'; aktualisiereFarbVergleichAnzeige();">
+                    <input type="number" id="ebc-wert" class="input-style" placeholder="Empfohlen: -" oninput="aktualisiereFarbVergleichAnzeige();">
                     <div id="hinweis-ebc" class="stil-hinweis">Zulässig: -</div>
                 </div>
             </div>
@@ -903,12 +903,6 @@
             }
             aktuellerBierEbc = bierEbc;
 
-            const ebcInput = document.getElementById('ebc-wert');
-            if (bierEbc > 0 && (!ebcInput.value || ebcInput.dataset.autoFilled === 'true') && ebcInput.dataset.manual !== 'true') {
-                ebcInput.value = bierEbc;
-                ebcInput.dataset.autoFilled = 'true';
-            }
-
             const hex = ebcToRgbColor(bierEbc);
             document.getElementById('bier-fluessigkeit').setAttribute('fill', hex);
             document.getElementById('bier-fluessigkeit-gross').setAttribute('fill', hex);
@@ -1100,10 +1094,7 @@
             document.getElementById('ausschlag-liter').value = r.liter || 50;
             document.getElementById('stammwuerze').value = r.stammwuerze || '';
             document.getElementById('ibu-wert').value = r.ibu || '';
-            const ebcInput = document.getElementById('ebc-wert');
-            ebcInput.value = r.ebc || '';
-            ebcInput.dataset.autoFilled = 'true';
-            delete ebcInput.dataset.manual;
+            document.getElementById('ebc-wert').value = r.ebc || '';
             
             document.getElementById('hauptguss-liter').value = r.hauptguss || '';
             document.getElementById('nachguss-liter').value = r.nachguss || '';
@@ -1163,7 +1154,8 @@
             const liter = parseFloat(document.getElementById('ausschlag-liter').value) || 50;
             const stammwuerze = parseFloat(document.getElementById('stammwuerze').value) || 0;
             const ibu = parseFloat(document.getElementById('ibu-wert').value) || 0;
-            const ebc = parseFloat(document.getElementById('ebc-wert').value) || 0;
+            const sollEbc = parseFloat(document.getElementById('ebc-wert').value) || 0;
+            const ebc = aktuellerBierEbc > 0 ? aktuellerBierEbc : sollEbc;
             
             const hauptguss = parseFloat(document.getElementById('hauptguss-liter').value) || 0;
             const nachguss = parseFloat(document.getElementById('nachguss-liter').value) || 0;
