@@ -545,33 +545,396 @@
         let aktuellerBierEbc = 0;
         let letztesBasisRezeptObjekt = null;
 
+        const RAST_KLASSIK_UG = [
+            {name: "Einmaischen", temperatur_c: 57, dauer_min: 10},
+            {name: "Maltoserast", temperatur_c: 63, dauer_min: 35},
+            {name: "Verzuckerungsrast", temperatur_c: 72, dauer_min: 25},
+            {name: "Abmaischen", temperatur_c: 78, dauer_min: 5}
+        ];
+
+        const RAST_KLASSIK_OG = [
+            {name: "Einmaischen", temperatur_c: 57, dauer_min: 10},
+            {name: "Maltoserast", temperatur_c: 64, dauer_min: 35},
+            {name: "Verzuckerungsrast", temperatur_c: 72, dauer_min: 25},
+            {name: "Abmaischen", temperatur_c: 78, dauer_min: 5}
+        ];
+
         const BRAUWISSEN_BASISREZEPTE = {
             "Pilsner": {
-                stammwuerze: 11.8, ibu: 40, ebc: 5, kochzeit_gesamt: 90,
+                stammwuerze: 11.8, ibu: 38, ebc: 6, kochzeit_gesamt: 90,
                 hauptguss: 40, nachguss: 40, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
-                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "10-12 °C", hefe_menge: 45,
-                notizen: "Feinherbes Pilsner Brauart. Weiches Wasser und hohe Bitterhopfung.",
+                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "10-12 °C", hefe_menge: "45 g",
+                notizen: "Feinherbes Pilsner Brauart. Weiches Wasser und klare Bittere mit Saazer.",
                 schuettung: [{name: "Pilsner Malz", menge_kg: 10.8}],
-                rasten: [{name: "Einmaischen", temperatur_c: 57, dauer_min: 10}, {name: "Maltoserast", temperatur_c: 62, dauer_min: 40}, {name: "Verzuckerungsrast", temperatur_c: 72, dauer_min: 25}, {name: "Abmaischen", temperatur_c: 78, dauer_min: 5}],
-                vorderwuerzehopfung: [], hopfung: [{name: "Saazer", menge_g: 150, kochzeit_min: 90}, {name: "Saazer", menge_g: 80, kochzeit_min: 20}, {name: "Irismoos", menge_g: 5, kochzeit_min: 10}], whirlpool: [], kalthopfung: []
+                rasten: RAST_KLASSIK_UG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Saazer", menge_g: 150, kochzeit_min: 90}, {name: "Saazer", menge_g: 80, kochzeit_min: 20}, {name: "Irismoos", menge_g: 5, kochzeit_min: 10}],
+                whirlpool: [], kalthopfung: []
             },
             "Helles / Lager": {
-                stammwuerze: 12.0, ibu: 22, ebc: 8, kochzeit_gesamt: 90,
+                stammwuerze: 12.0, ibu: 22, ebc: 9, kochzeit_gesamt: 90,
                 hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
-                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "10-12 °C", hefe_menge: 45,
-                notizen: "Klassisches bayrisches Helles. Ruhige Gärung bei 11°C.",
+                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "10-12 °C", hefe_menge: "45 g",
+                notizen: "Klassisches bayrisches Helles. Malzbetont und mild gehopft, ruhige Gärung bei 11 °C.",
                 schuettung: [{name: "Pilsner Malz", menge_kg: 10.5}, {name: "Caramalz Hell", menge_kg: 0.5}],
-                rasten: [{name: "Einmaischen", temperatur_c: 57, dauer_min: 10}, {name: "Maltoserast", temperatur_c: 63, dauer_min: 35}, {name: "Verzuckerungsrast", temperatur_c: 72, dauer_min: 25}, {name: "Abmaischen", temperatur_c: 78, dauer_min: 5}],
-                vorderwuerzehopfung: [], hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 120, kochzeit_min: 90}, {name: "Hallertauer Mittelfrüh", menge_g: 50, kochzeit_min: 15}, {name: "Irismoos", menge_g: 5, kochzeit_min: 10}], whirlpool: [], kalthopfung: []
+                rasten: RAST_KLASSIK_UG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 120, kochzeit_min: 90}, {name: "Hallertauer Mittelfrüh", menge_g: 50, kochzeit_min: 15}, {name: "Irismoos", menge_g: 5, kochzeit_min: 10}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Kellerbier / Zwickel": {
+                stammwuerze: 12.4, ibu: 26, ebc: 15, kochzeit_gesamt: 90,
+                hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "11-13 °C", hefe_menge: "45 g",
+                notizen: "Naturtrübes Kellerbier/Zwickel. Unfiltriert servieren, weiche Malznote und harmonische Bittere.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 8.8}, {name: "Münchner Malz I", menge_kg: 2.2}, {name: "Caramalz Hell", menge_kg: 0.4}],
+                rasten: RAST_KLASSIK_UG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 125, kochzeit_min: 85}, {name: "Hallertauer Mittelfrüh", menge_g: 65, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Märzen / Festbier": {
+                stammwuerze: 13.8, ibu: 22, ebc: 22, kochzeit_gesamt: 90,
+                hauptguss: 44, nachguss: 40, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "10-12 °C", hefe_menge: "50 g",
+                notizen: "Vollmundiges Märzen/Festbier mit kräftigem Malzkörper und feiner Karamellnote.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 7.5}, {name: "Münchner Malz I", menge_kg: 4.5}, {name: "Caramalz Dunkel", menge_kg: 0.7}],
+                rasten: RAST_KLASSIK_UG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 130, kochzeit_min: 90}, {name: "Hallertauer Mittelfrüh", menge_g: 55, kochzeit_min: 15}, {name: "Irismoos", menge_g: 5, kochzeit_min: 10}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Bockbier / Doppelbock": {
+                stammwuerze: 17.5, ibu: 28, ebc: 30, kochzeit_gesamt: 90,
+                hauptguss: 48, nachguss: 42, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "10-12 °C", hefe_menge: "60 g",
+                notizen: "Kräftiger Bock/Doppelbock mit ausgeprägtem Malzcharakter, langer Reifezeit und milder Bittere.",
+                schuettung: [{name: "Münchner Malz I", menge_kg: 9.5}, {name: "Pilsner Malz", menge_kg: 6.5}, {name: "Caramalz Dunkel", menge_kg: 1.2}],
+                rasten: [{name: "Einmaischen", temperatur_c: 57, dauer_min: 10}, {name: "Maltoserast", temperatur_c: 63, dauer_min: 45}, {name: "Verzuckerungsrast", temperatur_c: 72, dauer_min: 30}, {name: "Abmaischen", temperatur_c: 78, dauer_min: 5}],
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 180, kochzeit_min: 90}, {name: "Hallertauer Mittelfrüh", menge_g: 70, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Schwarzbier": {
+                stammwuerze: 12.0, ibu: 28, ebc: 60, kochzeit_gesamt: 90,
+                hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "10-12 °C", hefe_menge: "45 g",
+                notizen: "Dunkles, untergäriges Schwarzbier. Röstmalz erst spät zugeben, um Schärfe zu vermeiden.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 7.5}, {name: "Münchner Malz I", menge_kg: 2.8}, {name: "Caramalz Dunkel", menge_kg: 0.6}, {name: "Röstmalz", menge_kg: 0.35}],
+                rasten: RAST_KLASSIK_UG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 145, kochzeit_min: 90}, {name: "Saazer", menge_g: 60, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "California Common (Steam Beer)": {
+                stammwuerze: 12.0, ibu: 38, ebc: 24, kochzeit_gesamt: 75,
+                hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "15-17 °C", hefe_menge: "45 g",
+                notizen: "Untergärige Hefe bei kühler Obergär-Temperatur geführt, klassisch mit Northern Brewer / Cascade.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 8.5}, {name: "Münchner Malz I", menge_kg: 2.2}, {name: "Caramalz Dunkel", menge_kg: 0.5}],
+                rasten: RAST_KLASSIK_UG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Cascade", menge_g: 130, kochzeit_min: 75}, {name: "Cascade", menge_g: 75, kochzeit_min: 15}],
+                whirlpool: [{name: "Cascade", menge_g: 50, temperatur_c: 80}], kalthopfung: []
+            },
+            "Vienna Lager": {
+                stammwuerze: 12.5, ibu: 24, ebc: 24, kochzeit_gesamt: 90,
+                hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "10-12 °C", hefe_menge: "45 g",
+                notizen: "Ausgewogenes Wiener Lager mit feiner Brotrinden- und Karamellnote.",
+                schuettung: [{name: "Münchner Malz I", menge_kg: 6.5}, {name: "Pilsner Malz", menge_kg: 4.5}, {name: "Caramalz Dunkel", menge_kg: 0.5}],
+                rasten: RAST_KLASSIK_UG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 120, kochzeit_min: 90}, {name: "Saazer", menge_g: 60, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Weizen / Weißbier": {
+                stammwuerze: 12.2, ibu: 13, ebc: 14, kochzeit_gesamt: 75,
+                hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-21 °C", hefe_menge: "45 g",
+                notizen: "Spritziges Weißbier mit Weizen- und Pilsner Malz sowie milder Hopfung.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 5.5}, {name: "Münchner Malz I", menge_kg: 1.0}, {name: "Caramalz Hell", menge_kg: 0.4}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 80, kochzeit_min: 75}, {name: "Hallertauer Mittelfrüh", menge_g: 30, kochzeit_min: 10}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Dunkelweizen": {
+                stammwuerze: 12.5, ibu: 15, ebc: 38, kochzeit_gesamt: 75,
+                hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-21 °C", hefe_menge: "45 g",
+                notizen: "Dunkles Weißbier mit karamelligen und mild röstigen Noten sowie dezenter Bittere.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 4.5}, {name: "Münchner Malz I", menge_kg: 2.5}, {name: "Caramalz Dunkel", menge_kg: 0.7}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 95, kochzeit_min: 75}, {name: "Saazer", menge_g: 35, kochzeit_min: 10}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Weizenbock": {
+                stammwuerze: 18.0, ibu: 22, ebc: 38, kochzeit_gesamt: 90,
+                hauptguss: 48, nachguss: 42, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-22 °C", hefe_menge: "60 g",
+                notizen: "Kräftiger Weizenbock mit vollem Körper, dunklen Frucht-/Karamellnoten und milder Bittere.",
+                schuettung: [{name: "Münchner Malz I", menge_kg: 8.5}, {name: "Pilsner Malz", menge_kg: 7.0}, {name: "Caramalz Dunkel", menge_kg: 1.2}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 140, kochzeit_min: 90}, {name: "Hallertauer Mittelfrüh", menge_g: 50, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Altbier": {
+                stammwuerze: 12.5, ibu: 38, ebc: 30, kochzeit_gesamt: 90,
+                hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "16-18 °C", hefe_menge: "45 g",
+                notizen: "Rheinisches Altbier: obergärig vergoren, kühl nachgereift, kernige Bittere und feine Malzwürze.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 7.2}, {name: "Münchner Malz I", menge_kg: 3.5}, {name: "Caramalz Dunkel", menge_kg: 0.7}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 160, kochzeit_min: 90}, {name: "Saazer", menge_g: 90, kochzeit_min: 20}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Kölsch": {
+                stammwuerze: 11.5, ibu: 25, ebc: 7, kochzeit_gesamt: 75,
+                hauptguss: 40, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "16-18 °C", hefe_menge: "45 g",
+                notizen: "Feines, helles Kölsch mit sauberer Gärung, feiner Bittere und frischem Abgang.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 9.8}, {name: "Caramalz Hell", menge_kg: 0.4}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 115, kochzeit_min: 75}, {name: "Saazer", menge_g: 55, kochzeit_min: 15}, {name: "Irismoos", menge_g: 5, kochzeit_min: 10}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Pale Ale": {
+                stammwuerze: 12.5, ibu: 40, ebc: 18, kochzeit_gesamt: 75,
+                hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-20 °C", hefe_menge: "45 g",
+                notizen: "Aromatisches Pale Ale mit frischer Hopfenblume und ausgewogener Malzbasis.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 8.8}, {name: "Münchner Malz I", menge_kg: 2.0}, {name: "Caramalz Hell", menge_kg: 0.5}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Cascade", menge_g: 110, kochzeit_min: 75}, {name: "Cascade", menge_g: 80, kochzeit_min: 15}],
+                whirlpool: [{name: "Cascade", menge_g: 70, temperatur_c: 80}], kalthopfung: []
+            },
+            "IPA (India Pale Ale)": {
+                stammwuerze: 15.0, ibu: 55, ebc: 20, kochzeit_gesamt: 75,
+                hauptguss: 44, nachguss: 40, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-21 °C", hefe_menge: "55 g",
+                notizen: "Kräftiges IPA mit deutlicher Bittere, aromatischer Whirlpool-Gabe und Kalthopfung.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 11.5}, {name: "Münchner Malz I", menge_kg: 2.2}, {name: "Caramalz Hell", menge_kg: 0.6}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Chinook", menge_g: 130, kochzeit_min: 75}, {name: "Cascade", menge_g: 100, kochzeit_min: 15}],
+                whirlpool: [{name: "Cascade", menge_g: 120, temperatur_c: 80}],
+                kalthopfung: [{name: "Cascade", menge_g: 150}]
+            },
+            "Double / Imperial IPA": {
+                stammwuerze: 17.0, ibu: 85, ebc: 24, kochzeit_gesamt: 90,
+                hauptguss: 48, nachguss: 42, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-21 °C", hefe_menge: "60 g",
+                notizen: "Hochstammwürziges Double IPA mit kräftiger Bittere und intensiver Hopfung in Whirlpool & Stopfen.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 13.5}, {name: "Münchner Malz I", menge_kg: 2.5}, {name: "Caramalz Hell", menge_kg: 0.7}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Chinook", menge_g: 210, kochzeit_min: 90}, {name: "Cascade", menge_g: 130, kochzeit_min: 15}],
+                whirlpool: [{name: "Cascade", menge_g: 150, temperatur_c: 80}],
+                kalthopfung: [{name: "Chinook", menge_g: 180}]
+            },
+            "English Porter": {
+                stammwuerze: 12.2, ibu: 26, ebc: 50, kochzeit_gesamt: 75,
+                hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-20 °C", hefe_menge: "45 g",
+                notizen: "Klassisches English Porter mit schokoladig-malzigen Noten und weicher Bittere.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 7.5}, {name: "Münchner Malz I", menge_kg: 2.5}, {name: "Caramalz Dunkel", menge_kg: 0.8}, {name: "Röstmalz", menge_kg: 0.25}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 115, kochzeit_min: 75}, {name: "Saazer", menge_g: 50, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "American Porter": {
+                stammwuerze: 14.2, ibu: 38, ebc: 60, kochzeit_gesamt: 75,
+                hauptguss: 44, nachguss: 40, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-21 °C", hefe_menge: "50 g",
+                notizen: "Kräftiges American Porter mit Röst-/Kakaonoten und markanter Hopfenbittere.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 9.0}, {name: "Münchner Malz I", menge_kg: 3.0}, {name: "Caramalz Dunkel", menge_kg: 0.9}, {name: "Röstmalz", menge_kg: 0.35}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Chinook", menge_g: 120, kochzeit_min: 75}, {name: "Cascade", menge_g: 80, kochzeit_min: 15}],
+                whirlpool: [{name: "Cascade", menge_g: 60, temperatur_c: 80}], kalthopfung: []
+            },
+            "Baltic Porter": {
+                stammwuerze: 18.0, ibu: 30, ebc: 55, kochzeit_gesamt: 90,
+                hauptguss: 48, nachguss: 42, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "10-12 °C", hefe_menge: "60 g",
+                notizen: "Kühl vergorenes Baltic Porter: tiefdunkel, weich, malzreich und mit langer Reifung.",
+                schuettung: [{name: "Münchner Malz I", menge_kg: 9.5}, {name: "Pilsner Malz", menge_kg: 6.5}, {name: "Caramalz Dunkel", menge_kg: 1.0}, {name: "Röstmalz", menge_kg: 0.35}],
+                rasten: RAST_KLASSIK_UG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 170, kochzeit_min: 90}, {name: "Saazer", menge_g: 60, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Dry Stout (Irish Stout)": {
+                stammwuerze: 10.0, ibu: 38, ebc: 65, kochzeit_gesamt: 75,
+                hauptguss: 40, nachguss: 36, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-20 °C", hefe_menge: "45 g",
+                notizen: "Trockenes Irish Stout mit ausgeprägter Röstnote und cremigem Schaum.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 6.2}, {name: "Münchner Malz I", menge_kg: 1.8}, {name: "Röstgerste", menge_kg: 0.65}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Chinook", menge_g: 115, kochzeit_min: 75}, {name: "Saazer", menge_g: 40, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Sweet Stout (Milk Stout)": {
+                stammwuerze: 13.5, ibu: 30, ebc: 100, kochzeit_gesamt: 75,
+                hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-20 °C", hefe_menge: "50 g",
+                notizen: "Vollmundiges Sweet Stout mit sanfter Röstung und ausgewogener Bittere.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 7.5}, {name: "Münchner Malz I", menge_kg: 3.2}, {name: "Caramalz Dunkel", menge_kg: 0.9}, {name: "Röstmalz", menge_kg: 0.65}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 135, kochzeit_min: 75}, {name: "Saazer", menge_g: 45, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Oatmeal Stout": {
+                stammwuerze: 13.2, ibu: 32, ebc: 60, kochzeit_gesamt: 75,
+                hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-20 °C", hefe_menge: "50 g",
+                notizen: "Samtig-weiches Oatmeal Stout mit feiner Röstnote und harmonischer Bittere.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 7.5}, {name: "Münchner Malz I", menge_kg: 2.8}, {name: "Caramalz Dunkel", menge_kg: 0.8}, {name: "Röstmalz", menge_kg: 0.4}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 140, kochzeit_min: 75}, {name: "Saazer", menge_g: 50, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Russian Imperial Stout": {
+                stammwuerze: 21.5, ibu: 70, ebc: 100, kochzeit_gesamt: 90,
+                hauptguss: 52, nachguss: 44, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-21 °C", hefe_menge: "65 g",
+                notizen: "Schweres Imperial Stout mit intensiver Röst-, Schokoladen- und Malzwürze sowie langer Reifezeit.",
+                schuettung: [{name: "Münchner Malz I", menge_kg: 11.0}, {name: "Pilsner Malz", menge_kg: 8.5}, {name: "Caramalz Dunkel", menge_kg: 1.5}, {name: "Röstmalz", menge_kg: 0.75}],
+                rasten: [{name: "Einmaischen", temperatur_c: 57, dauer_min: 10}, {name: "Maltoserast", temperatur_c: 64, dauer_min: 45}, {name: "Verzuckerungsrast", temperatur_c: 72, dauer_min: 30}, {name: "Abmaischen", temperatur_c: 78, dauer_min: 5}],
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Chinook", menge_g: 240, kochzeit_min: 90}, {name: "Cascade", menge_g: 90, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Witbier (Belgian White)": {
+                stammwuerze: 12.0, ibu: 14, ebc: 6, kochzeit_gesamt: 75,
+                hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "19-22 °C", hefe_menge: "45 g",
+                notizen: "Helles, würzig-frisches Witbier mit milder Bittere (Koriander & Orangenschalen nach Bedarf ergänzen).",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 9.8}, {name: "Caramalz Hell", menge_kg: 0.35}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Saazer", menge_g: 85, kochzeit_min: 75}, {name: "Saazer", menge_g: 35, kochzeit_min: 10}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Saison": {
+                stammwuerze: 15.0, ibu: 28, ebc: 18, kochzeit_gesamt: 75,
+                hauptguss: 44, nachguss: 40, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "21-25 °C", hefe_menge: "50 g",
+                notizen: "Trocken ausvergärendes Saison mit fruchtig-würziger Note und lebhafter Bittere.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 11.5}, {name: "Münchner Malz I", menge_kg: 2.0}, {name: "Caramalz Hell", menge_kg: 0.5}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Saazer", menge_g: 130, kochzeit_min: 75}, {name: "Cascade", menge_g: 70, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Bière de Garde": {
+                stammwuerze: 16.0, ibu: 24, ebc: 22, kochzeit_gesamt: 90,
+                hauptguss: 46, nachguss: 40, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-21 °C", hefe_menge: "55 g",
+                notizen: "Malzbetontes Lagerbier-Ale aus Nordfrankreich mit feiner Karamellnote und kühler Nachreifung.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 11.5}, {name: "Münchner Malz I", menge_kg: 3.5}, {name: "Caramalz Dunkel", menge_kg: 0.6}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 135, kochzeit_min: 90}, {name: "Saazer", menge_g: 55, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Belgian Dubbel": {
+                stammwuerze: 16.0, ibu: 20, ebc: 28, kochzeit_gesamt: 90,
+                hauptguss: 46, nachguss: 40, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "19-22 °C", hefe_menge: "55 g",
+                notizen: "Dunkles belgisches Dubbel mit Karamell-, Rosinen- und Würznoten bei zurückhaltender Bittere.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 10.5}, {name: "Münchner Malz I", menge_kg: 4.0}, {name: "Caramalz Dunkel", menge_kg: 1.0}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Saazer", menge_g: 115, kochzeit_min: 90}, {name: "Hallertauer Mittelfrüh", menge_g: 40, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Belgian Tripel": {
+                stammwuerze: 19.0, ibu: 30, ebc: 10, kochzeit_gesamt: 90,
+                hauptguss: 48, nachguss: 42, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "19-22 °C", hefe_menge: "60 g",
+                notizen: "Goldgelbes, kräftiges Tripel mit feiner Frucht- und Gewürzester-Note sowie trockenerem Ausklang.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 16.5}, {name: "Caramalz Hell", menge_kg: 0.7}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Saazer", menge_g: 175, kochzeit_min: 90}, {name: "Saazer", menge_g: 75, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Berliner Weisse": {
+                stammwuerze: 8.0, ibu: 6, ebc: 5, kochzeit_gesamt: 60,
+                hauptguss: 38, nachguss: 34, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-21 °C", hefe_menge: "45 g",
+                notizen: "Leichtes, helles Schankbier mit sehr dezenter Hopfung.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 6.5}, {name: "Caramalz Hell", menge_kg: 0.25}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 40, kochzeit_min: 60}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Gose": {
+                stammwuerze: 10.5, ibu: 12, ebc: 5, kochzeit_gesamt: 60,
+                hauptguss: 40, nachguss: 36, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "Kochsalz (NaCl)", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-21 °C", hefe_menge: "45 g",
+                notizen: "Erfrischende Gose mit leichter Salzigkeit und milder Bittere.",
+                schuettung: [{name: "Pilsner Malz", menge_kg: 8.5}, {name: "Caramalz Hell", menge_kg: 0.3}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 75, kochzeit_min: 60}, {name: "Saazer", menge_g: 25, kochzeit_min: 10}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Classic Rauchbier": {
+                stammwuerze: 13.8, ibu: 25, ebc: 38, kochzeit_gesamt: 90,
+                hauptguss: 44, nachguss: 40, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "10-12 °C", hefe_menge: "50 g",
+                notizen: "Bamberger Rauchbier-Stil mit kräftigem Malzkörper, feinem Rauch-/Röstcharakter und milder Bittere.",
+                schuettung: [{name: "Münchner Malz I", menge_kg: 8.0}, {name: "Pilsner Malz", menge_kg: 4.2}, {name: "Caramalz Dunkel", menge_kg: 0.8}, {name: "Röstmalz", menge_kg: 0.25}],
+                rasten: RAST_KLASSIK_UG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 145, kochzeit_min: 90}, {name: "Saazer", menge_g: 50, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Old Ale": {
+                stammwuerze: 18.0, ibu: 45, ebc: 42, kochzeit_gesamt: 90,
+                hauptguss: 48, nachguss: 42, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-21 °C", hefe_menge: "60 g",
+                notizen: "Gehaltvolles Old Ale mit dunklen Malznoten, kräftiger Bittere und ruhiger Reifung.",
+                schuettung: [{name: "Münchner Malz I", menge_kg: 9.0}, {name: "Pilsner Malz", menge_kg: 7.0}, {name: "Caramalz Dunkel", menge_kg: 1.2}, {name: "Röstmalz", menge_kg: 0.25}],
+                rasten: RAST_KLASSIK_OG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Chinook", menge_g: 175, kochzeit_min: 90}, {name: "Cascade", menge_g: 75, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
+            },
+            "Barleywine": {
+                stammwuerze: 24.0, ibu: 55, ebc: 35, kochzeit_gesamt: 90,
+                hauptguss: 54, nachguss: 46, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
+                hefe: "SafAle S-04", gaerart: "Obergärig", gaertemperatur: "18-21 °C", hefe_menge: "70 g",
+                notizen: "Kräftiger Barleywine mit intensivem Malzkörper, deutlicher Bittere und langer Lagerung.",
+                schuettung: [{name: "Münchner Malz I", menge_kg: 12.5}, {name: "Pilsner Malz", menge_kg: 10.5}, {name: "Caramalz Dunkel", menge_kg: 1.5}, {name: "Caramalz Hell", menge_kg: 0.8}],
+                rasten: [{name: "Einmaischen", temperatur_c: 57, dauer_min: 10}, {name: "Maltoserast", temperatur_c: 64, dauer_min: 45}, {name: "Verzuckerungsrast", temperatur_c: 72, dauer_min: 30}, {name: "Abmaischen", temperatur_c: 78, dauer_min: 5}],
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Chinook", menge_g: 230, kochzeit_min: 90}, {name: "Cascade", menge_g: 100, kochzeit_min: 15}],
+                whirlpool: [], kalthopfung: []
             },
             "Landbier": {
                 stammwuerze: 12.8, ibu: 24, ebc: 18, kochzeit_gesamt: 90,
                 hauptguss: 42, nachguss: 38, hauptguss_milchsaeure: "", nachguss_milchsaeure: "", hauptguss_salze: "", nachguss_salze: "",
-                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "11-13 °C", hefe_menge: 45,
+                hefe: "W-34/70", gaerart: "Untergärig", gaertemperatur: "11-13 °C", hefe_menge: "45 g",
                 notizen: "Uriges, vollmundiges Braustall-Landbier. Schön malzbetont mit feiner karamelligen Note.",
                 schuettung: [{name: "Pilsner Malz", menge_kg: 8.0}, {name: "Münchner Malz I", menge_kg: 2.5}, {name: "Caramalz Dunkel", menge_kg: 0.8}],
-                rasten: [{name: "Einmaischen", temperatur_c: 57, dauer_min: 10}, {name: "Maltoserast", temperatur_c: 63, dauer_min: 35}, {name: "Verzuckerungsrast", temperatur_c: 72, dauer_min: 25}, {name: "Abmaischen", temperatur_c: 78, dauer_min: 5}],
-                vorderwuerzehopfung: [], hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 110, kochzeit_min: 80}, {name: "Hallertauer Mittelfrüh", menge_g: 40, kochzeit_min: 15}, {name: "Irismoos", menge_g: 5, kochzeit_min: 10}], whirlpool: [], kalthopfung: []
+                rasten: RAST_KLASSIK_UG,
+                vorderwuerzehopfung: [],
+                hopfung: [{name: "Hallertauer Mittelfrüh", menge_g: 110, kochzeit_min: 80}, {name: "Hallertauer Mittelfrüh", menge_g: 40, kochzeit_min: 15}, {name: "Irismoos", menge_g: 5, kochzeit_min: 10}],
+                whirlpool: [], kalthopfung: []
             }
         };
 
@@ -1133,6 +1496,7 @@
             letztesBasisRezeptObjekt = JSON.parse(JSON.stringify(r));
             if (!letztesBasisRezeptObjekt.liter) letztesBasisRezeptObjekt.liter = 50;
 
+            aktualisiereStilHinweise();
             skaliereRezeptMengen();
         }
 
