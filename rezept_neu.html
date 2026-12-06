@@ -1435,12 +1435,30 @@
                 }
             });
 
-            let pIstText = 'P Ist: - °P';
+          
+
+	    let pIstText = 'P Ist: - °P';
             if (liter > 0 && gesamtMalzKg > 0) {
-                const extraktKg = gesamtMalzKg * 0.80 * (sawProzent / 100);
-                const platoIst = (extraktKg / liter) * 100;
-                pIstText = `P Ist: ${platoIst.toFixed(1).replace('.', ',')} °P`;
+                const extraktKg = gesamtMalzKg * (sawProzent / 100);
+
+                // Startwert für Plato (°P), dann 4 Iterationsschritte über die Würzedichte (SG / kg pro L)
+                let plato = Math.min(40, Math.max(0.5, (extraktKg / liter) * 95));
+                for (let i = 0; i < 4; i++) {
+                    const nenner = 258.6 - ((plato / 258.2) * 227.1);
+                    const sg = nenner > 1 ? (1 + (plato / nenner)) : 1.05;
+                    const wuerzeKg = liter * sg;
+                    plato = (extraktKg / wuerzeKg) * 100;
+                }
+
+                pIstText = `P Ist: ${plato.toFixed(1).replace('.', ',')} °P`;
             }
+
+
+
+
+
+
+
 
             const sollRaw = parseFloat(document.getElementById('stammwuerze').value);
             const pSollText = (!isNaN(sollRaw) && sollRaw > 0)
