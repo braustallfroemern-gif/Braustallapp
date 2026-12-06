@@ -86,10 +86,62 @@
             color: #1565C0;
         }
 
-        .plato-soll-wert {
+      
+
+	.plato-soll-wert {
             color: #37474F;
             font-weight: 600;
         }
+
+        .hopfengaben-box {
+            margin-top: 22px;
+            padding: 16px 14px;
+        }
+
+        .ibu-live-zeile {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            background-color: #E3F2FD;
+            border: 1px solid #90CAF9;
+            border-radius: 6px;
+            padding: 9px 12px;
+            margin: 8px 0 14px 0;
+            font-size: 13px;
+            font-weight: bold;
+            color: #1565C0;
+        }
+
+        .ibu-soll-wert {
+            color: #37474F;
+            font-weight: 600;
+        }
+
+        .hopfen-unterblock {
+            background-color: #FFFFFF;
+            border: 1px solid #E0E0E0;
+            border-radius: 6px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .hopfen-unterblock:last-child {
+            margin-bottom: 0;
+        }
+
+        .hopfen-untertitel {
+            font-size: 13px;
+            font-weight: bold;
+            color: #1565C0;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+
+
 
 
 
@@ -353,18 +405,16 @@
                 <span id="saw-anzeige-wert">85 %</span>
             </div>
 
-            <div class="grid-2">
+             
+
+<div class="grid-2">
                 <div>
                     <label class="label-style">Ausschlagmenge (L):</label>
-                    <input type="number" id="ausschlag-liter" class="input-style" value="50" placeholder="Bitte eingeben" oninput="skaliereRezeptMengen(); berechneBierFarbe(); berechneHefemengeEmpfehlung(); berechneLivePlato();">
-
+                    <input type="number" id="ausschlag-liter" class="input-style" value="50" placeholder="Bitte eingeben" oninput="skaliereRezeptMengen(); berechneBierFarbe(); berechneHefemengeEmpfehlung(); berechneLivePlato(); berechneLiveIBU();">
                 </div>
                 <div>
                     <label class="label-style">Stammwürze (°P):</label>
-                   
-		    <input type="number" step="0.1" id="stammwuerze" class="input-style" placeholder="Empfohlen: -" oninput="berechneLivePlato()">	
-
-
+                    <input type="number" step="0.1" id="stammwuerze" class="input-style" placeholder="Empfohlen: -" oninput="berechneLivePlato(); berechneLiveIBU();">
                     <div id="hinweis-stammwuerze" class="stil-hinweis">Zulässig: -</div>
                 </div>
             </div>
@@ -372,7 +422,7 @@
             <div class="grid-2">
                 <div>
                     <label class="label-style">Geplante IBU (Bittere):</label>
-                    <input type="number" id="ibu-wert" class="input-style" placeholder="Empfohlen: -">
+                    <input type="number" id="ibu-wert" class="input-style" placeholder="Empfohlen: -" oninput="berechneLiveIBU();">
                     <div id="hinweis-ibu" class="stil-hinweis">Zulässig: -</div>
                 </div>
                 <div>
@@ -381,6 +431,10 @@
                     <div id="hinweis-ebc" class="stil-hinweis">Zulässig: -</div>
                 </div>
             </div>
+
+
+
+          
         </div>
 
         <div class="section-box">
@@ -485,67 +539,82 @@
  <div class="section-box">
             <div class="section-title">5. Würze kochen</div>
             <label class="label-style">Gesamte Kochzeit (Minuten):</label>
-            <input type="number" id="kochzeit-gesamt" class="input-style" value="90">
+            <input type="number" id="kochzeit-gesamt" class="input-style" value="90" oninput="berechneLiveIBU();">
         </div>
 
 
 
 
-        <div class="section-box">
+     <div class="section-box hopfengaben-box">
             <div class="section-title">
-                <span>6. Vorderwürzehopfung</span>
-                <button class="btn-small" onclick="fuegeVorderwuerzeHopfenZeileHinzu()">+ Hopfen</button>
+                <span>6–9. Hopfengaben</span>
             </div>
-            <div class="grid-hopfen-3-head table-head-label">
-                <div>Hopfensorte</div>
-                <div class="shifted-right">Gramm</div>
-                <div></div>
-            </div>
-            <div id="vorderwuerze-container"></div>
-        </div>
 
-       
+            <div class="ibu-live-zeile">
+                <span id="ibu-ist-anzeige">IBU Ist: - IBU</span>
+                <span id="ibu-soll-anzeige" class="ibu-soll-wert">IBU Soll: - IBU</span>
+            </div>
 
-        <div class="section-box">
-            <div class="section-title">
-                <span>7. Kochgaben (Hopfenkochen & Klärmittel)</span>
-                <button class="btn-small" onclick="fuegeKochhopfenZeileHinzu()">+ Gabe</button>
+            <div class="hopfen-unterblock">
+                <div class="hopfen-untertitel">
+                    <span>6. Vorderwürzehopfung</span>
+                    <button type="button" class="btn-small" onclick="fuegeVorderwuerzeHopfenZeileHinzu()">+ Hopfen</button>
+                </div>
+                <div class="grid-hopfen-3-head table-head-label">
+                    <div>Hopfensorte</div>
+                    <div class="shifted-right">Gramm</div>
+                    <div></div>
+                </div>
+                <div id="vorderwuerze-container"></div>
             </div>
-            <div class="grid-hopfen-4-head table-head-label">
-                <div>Hopfensorte / Klärmittel</div>
-                <div class="shifted-right">Gramm</div>
-                <div class="shifted-right">Minuten</div>
-                <div></div>
-            </div>
-            <div id="kochhopfen-container"></div>
-        </div>
 
-        <div class="section-box">
-            <div class="section-title">
-                <span>8. Whirlpool-Hopfung</span>
-                <button class="btn-small" onclick="fuegeWhirlpoolHopfenZeileHinzu()">+ Hopfen</button>
+            <div class="hopfen-unterblock">
+                <div class="hopfen-untertitel">
+                    <span>7. Kochgaben (Hopfenkochen &amp; Klärmittel)</span>
+                    <button type="button" class="btn-small" onclick="fuegeKochhopfenZeileHinzu()">+ Gabe</button>
+                </div>
+                <div class="grid-hopfen-4-head table-head-label">
+                    <div>Hopfensorte / Klärmittel</div>
+                    <div class="shifted-right">Gramm</div>
+                    <div class="shifted-right">Minuten</div>
+                    <div></div>
+                </div>
+                <div id="kochhopfen-container"></div>
             </div>
-            <div class="grid-hopfen-4-head table-head-label">
-                <div>Hopfensorte</div>
-                <div class="shifted-right">Gramm</div>
-                <div class="shifted-right">Würzetemp. (°C)</div>
-                <div></div>
-            </div>
-            <div id="whirlpool-container"></div>
-        </div>
 
-        <div class="section-box">
-            <div class="section-title">
-                <span>9. Kalthopfung (Stopfen)</span>
-                <button class="btn-small" onclick="fuegeKalthopfenZeileHinzu()">+ Hopfen</button>
+            <div class="hopfen-unterblock">
+                <div class="hopfen-untertitel">
+                    <span>8. Whirlpool-Hopfung</span>
+                    <button type="button" class="btn-small" onclick="fuegeWhirlpoolHopfenZeileHinzu()">+ Hopfen</button>
+                </div>
+                <div class="grid-hopfen-4-head table-head-label">
+                    <div>Hopfensorte</div>
+                    <div class="shifted-right">Gramm</div>
+                    <div class="shifted-right">Würzetemp. (°C)</div>
+                    <div></div>
+                </div>
+                <div id="whirlpool-container"></div>
             </div>
-            <div class="grid-hopfen-3-head table-head-label">
-                <div>Hopfensorte</div>
-                <div class="shifted-right">Gramm</div>
-                <div></div>
+
+            <div class="hopfen-unterblock">
+                <div class="hopfen-untertitel">
+                    <span>9. Kalthopfung (Stopfen)</span>
+                    <button type="button" class="btn-small" onclick="fuegeKalthopfenZeileHinzu()">+ Hopfen</button>
+                </div>
+                <div class="grid-hopfen-3-head table-head-label">
+                    <div>Hopfensorte</div>
+                    <div class="shifted-right">Gramm</div>
+                    <div></div>
+                </div>
+                <div id="kalthopfen-container"></div>
             </div>
-            <div id="kalthopfen-container"></div>
-        </div>
+        </div>   
+
+
+
+
+
+
 
         <div class="section-box">
             <div class="section-title">10. Hefe & Gärung</div>
@@ -1273,6 +1342,31 @@
             }
         }
 
+
+
+function ermittleHopfenAlpha(hopfenObjektOderName) {
+            if (hopfenObjektOderName && typeof hopfenObjektOderName === 'object') {
+                const direkt = parseFloat(
+                    hopfenObjektOderName.alpha_prozent ??
+                    hopfenObjektOderName.alphasaeure ??
+                    hopfenObjektOderName.alpha ??
+                    hopfenObjektOderName.alpha_wert
+                );
+                if (!isNaN(direkt) && direkt > 0) return direkt;
+            }
+            const name = (typeof hopfenObjektOderName === 'string'
+                ? hopfenObjektOderName
+                : (hopfenObjektOderName?.bezeichnung || hopfenObjektOderName?.name || '')
+            ).toLowerCase();
+
+            if (name.includes('chinook')) return 12.0;
+            if (name.includes('cascade')) return 6.0;
+            if (name.includes('saaz')) return 3.5;
+            if (name.includes('mittelfrüh') || name.includes('mittelfrueh')) return 4.0;
+            if (name.includes('spalter')) return 5.0;
+            return 6.0;
+        }
+
         async function ladeLagerRohstoffe() {
             const { data, error } = await _supabase.from('lager').select('*').order('bezeichnung', { ascending: true });
             
@@ -1283,7 +1377,7 @@
             }
 
             if (lagerMalzListe.length === 0) lagerMalzListe = [{bezeichnung: 'Pilsner Malz', farbe_ebc: 3.5}, {bezeichnung: 'Münchner Malz I', farbe_ebc: 20}, {bezeichnung: 'Caramalz Dunkel', farbe_ebc: 60}, {bezeichnung: 'Röstmalz', farbe_ebc: 1000}, {bezeichnung: 'Röstgerste', farbe_ebc: 1100}];
-            if (lagerHopfenListe.length === 0) lagerHopfenListe = [{bezeichnung: 'Chinook'}, {bezeichnung: 'Cascade'}, {bezeichnung: 'Hallertauer Mittelfrüh'}];
+            if (lagerHopfenListe.length === 0) lagerHopfenListe = [{bezeichnung: 'Chinook', alpha_prozent: 12.0}, {bezeichnung: 'Cascade', alpha_prozent: 6.0}, {bezeichnung: 'Hallertauer Mittelfrüh', alpha_prozent: 4.0}];
             if (lagerHefeListe.length === 0) lagerHefeListe = [{bezeichnung: 'SafAle S-04', kategorie: 'Hefe'}, {bezeichnung: 'W-34/70', kategorie: 'Hefe'}];
 
             aktualisiereHefeDropdown();
@@ -1306,9 +1400,9 @@
         }
 
         function baueHopfenOptionen(aktuellerWert = '', mitIrishMoss = false) {
-            let html = `<option value="">-- Bitte wählen --</option>`;
+            let html = `<option value="" data-alpha="0">-- Bitte wählen --</option>`;
             if (mitIrishMoss) {
-                html += `<option value="Irish Moss" ${aktuellerWert === 'Irish Moss' ? 'selected' : ''} style="font-weight: bold; color: #1565C0;">✨ Irish Moss</option>`;
+                html += `<option value="Irish Moss" data-alpha="0" ${aktuellerWert === 'Irish Moss' ? 'selected' : ''} style="font-weight: bold; color: #1565C0;">✨ Irish Moss</option>`;
             }
             let liste = [...lagerHopfenListe];
             if (aktuellerWert && aktuellerWert !== 'Irish Moss' && !liste.some(h => (h.bezeichnung || h.name) === aktuellerWert)) {
@@ -1316,11 +1410,27 @@
             }
             liste.forEach(h => {
                 const bez = h.bezeichnung || h.name || '';
-                html += `<option value="${bez}" ${bez === aktuellerWert ? 'selected' : ''}>${bez}</option>`;
+                const alpha = ermittleHopfenAlpha(h);
+                const alphaAnzeige = String(alpha).replace('.', ',');
+                html += `<option value="${bez}" data-alpha="${alpha}" ${bez === aktuellerWert ? 'selected' : ''}>${bez} (${alphaAnzeige} % α)</option>`;
             });
-            html += `<option value="NEU_ANLEGEN" style="color: #1976D2; font-weight: bold;">➕ Neuen Hopfen im Lager anlegen...</option>`;
+            html += `<option value="NEU_ANLEGEN" data-alpha="0" style="color: #1976D2; font-weight: bold;">➕ Neuen Hopfen im Lager anlegen...</option>`;
             return html;
         }
+
+
+
+
+
+
+
+
+
+
+
+
+
+       
 
         function aktualisiereKochhopfenDropdowns() {
             document.querySelectorAll('.kochhopfen-select').forEach(sel => {
@@ -1388,8 +1498,12 @@
             else berechneBierFarbe();
         }
 
-        function pruefeHopfenAuswahl(selectElement) {
-            if (selectElement.value === 'NEU_ANLEGEN') oeffneLagerSchnellErfassung('Hopfen');
+      function pruefeHopfenAuswahl(selectElement) {
+            if (selectElement.value === 'NEU_ANLEGEN') {
+                oeffneLagerSchnellErfassung('Hopfen');
+            } else {
+                berechneLiveIBU();
+            }
         }
 
         function berechneBierFarbe() {
@@ -1472,11 +1586,99 @@
                 ? `P Soll: ${sollRaw.toFixed(1).replace('.', ',')} °P`
                 : 'P Soll: - °P';
 
-            const istEl = document.getElementById('p-ist-anzeige');
+       const istEl = document.getElementById('p-ist-anzeige');
             const sollEl = document.getElementById('p-soll-anzeige');
             if (istEl) istEl.innerText = pIstText;
             if (sollEl) sollEl.innerText = pSollText;
         }
+
+        function berechneLiveIBU() {
+            const liter = parseFloat(document.getElementById('ausschlag-liter').value) || 0;
+            const kochzeitGesamt = parseFloat(document.getElementById('kochzeit-gesamt').value) || 0;
+
+            let plato = parseFloat(document.getElementById('stammwuerze').value);
+            if (isNaN(plato) || plato <= 0) {
+                const pIstText = (document.getElementById('p-ist-anzeige')?.innerText || '').replace(',', '.');
+                const match = pIstText.match(/([\d.]+)\s*°P/);
+                plato = match ? parseFloat(match[1]) : 12.0;
+            }
+
+            const nenner = 258.6 - ((plato / 258.2) * 227.1);
+            const sg = nenner > 1 ? (1 + (plato / nenner)) : 1.05;
+            const bignessFactor = 1.65 * Math.pow(0.000125, sg - 1);
+
+            let gesamtIbu = 0;
+
+            const ausbeuteAusMinuten = (minuten) => {
+                if (!minuten || minuten <= 0) return 0;
+                const boilTimeFactor = (1 - Math.exp(-0.04 * minuten)) / 4.15;
+                return bignessFactor * boilTimeFactor;
+            };
+
+            const leseAlphaAusSelect = (selectEl) => {
+                if (!selectEl || !selectEl.value || selectEl.value === 'NEU_ANLEGEN' || selectEl.value === 'Irish Moss') {
+                    return 0;
+                }
+                const opt = selectEl.options[selectEl.selectedIndex];
+                const alphaAttr = opt ? parseFloat(opt.getAttribute('data-alpha')) : NaN;
+                if (!isNaN(alphaAttr) && alphaAttr > 0) return alphaAttr;
+                return ermittleHopfenAlpha(selectEl.value);
+            };
+
+            if (liter > 0) {
+                // 6. Vorderwürzehopfung: volle Gesamtkochzeit + ca. 10 % Aufschlag
+                document.querySelectorAll('#vorderwuerze-container > div').forEach(row => {
+                    const sel = row.querySelector('.vw-select');
+                    const mengeG = parseFloat(row.querySelector('.vw-menge')?.value) || 0;
+                    const alpha = leseAlphaAusSelect(sel);
+                    if (mengeG > 0 && alpha > 0 && kochzeitGesamt > 0) {
+                        const ausbeute = ausbeuteAusMinuten(kochzeitGesamt) * 1.10;
+                        gesamtIbu += (mengeG * (alpha / 100) * 1000 * ausbeute) / liter;
+                    }
+                });
+
+                // 7. Kochgaben: eigene Kochzeit in Minuten (Irish Moss = 0)
+                document.querySelectorAll('#kochhopfen-container > div').forEach(row => {
+                    const sel = row.querySelector('.kochhopfen-select');
+                    const mengeG = parseFloat(row.querySelector('.kochhopfen-menge')?.value) || 0;
+                    const zeitMin = parseFloat(row.querySelector('.kochhopfen-zeit')?.value) || 0;
+                    const alpha = leseAlphaAusSelect(sel);
+                    if (mengeG > 0 && alpha > 0 && zeitMin > 0) {
+                        const ausbeute = ausbeuteAusMinuten(zeitMin);
+                        gesamtIbu += (mengeG * (alpha / 100) * 1000 * ausbeute) / liter;
+                    }
+                });
+
+                // 8. Whirlpool-Hopfung: über 80 °C mit ca. 15 Min. Richtwert & Temperaturfaktor, <= 80 °C -> 0 IBU
+                document.querySelectorAll('#whirlpool-container > div').forEach(row => {
+                    const sel = row.querySelector('.wp-select');
+                    const mengeG = parseFloat(row.querySelector('.wp-menge')?.value) || 0;
+                    const tempC = parseFloat(row.querySelector('.wp-temp')?.value) || 0;
+                    const alpha = leseAlphaAusSelect(sel);
+                    if (mengeG > 0 && alpha > 0 && tempC > 80) {
+                        const tempFaktor = Math.min(0.65, Math.max(0.05, (tempC - 80) / 20));
+                        const ausbeute = ausbeuteAusMinuten(15) * tempFaktor;
+                        gesamtIbu += (mengeG * (alpha / 100) * 1000 * ausbeute) / liter;
+                    }
+                });
+            }
+
+            const ibuIstText = gesamtIbu > 0 ? `IBU Ist: ${Math.round(gesamtIbu)} IBU` : 'IBU Ist: - IBU';
+
+            const sollRaw = parseFloat(document.getElementById('ibu-wert')?.value);
+            const ibuSollText = (!isNaN(sollRaw) && sollRaw > 0)
+                ? `IBU Soll: ${Math.round(sollRaw)} IBU`
+                : 'IBU Soll: - IBU';
+
+            const istEl = document.getElementById('ibu-ist-anzeige');
+            const sollEl = document.getElementById('ibu-soll-anzeige');
+            if (istEl) istEl.innerText = ibuIstText;
+            if (sollEl) sollEl.innerText = ibuSollText;
+        } 
+
+
+
+
 
 
 
@@ -1608,16 +1810,19 @@
             }
         }
 
-        function fuegeVorderwuerzeHopfenZeileHinzu(name = '', menge = '') {
+
+
+function fuegeVorderwuerzeHopfenZeileHinzu(name = '', menge = '') {
             const container = document.getElementById('vorderwuerze-container');
             const div = document.createElement('div');
             div.className = 'grid-hopfen-3-row';
             div.innerHTML = `
                 <select class="select-style vw-select" style="margin:0;" onchange="pruefeHopfenAuswahl(this)">${baueHopfenOptionen(name, false)}</select>
-                <input type="number" step="1" class="input-style vw-menge" value="${menge}" style="margin:0;">
-                <button class="btn-delete" onclick="this.parentElement.remove()">X</button>
+                <input type="number" step="1" class="input-style vw-menge" value="${menge}" style="margin:0;" oninput="berechneLiveIBU();">
+                <button type="button" class="btn-delete" onclick="this.parentElement.remove(); berechneLiveIBU();">X</button>
             `;
             container.appendChild(div);
+            berechneLiveIBU();
         }
 
         function fuegeKochhopfenZeileHinzu(name = '', menge = '', zeit = '') {
@@ -1626,11 +1831,12 @@
             div.className = 'grid-hopfen-4-row';
             div.innerHTML = `
                 <select class="select-style kochhopfen-select" style="margin:0;" onchange="pruefeHopfenAuswahl(this)">${baueHopfenOptionen(name, true)}</select>
-                <input type="number" step="1" class="input-style kochhopfen-menge" value="${menge}" style="margin:0;">
-                <input type="number" step="1" class="input-style kochhopfen-zeit" value="${zeit}" style="margin:0;">
-                <button class="btn-delete" onclick="this.parentElement.remove()">X</button>
+                <input type="number" step="1" class="input-style kochhopfen-menge" value="${menge}" style="margin:0;" oninput="berechneLiveIBU();">
+                <input type="number" step="1" class="input-style kochhopfen-zeit" value="${zeit}" style="margin:0;" oninput="berechneLiveIBU();">
+                <button type="button" class="btn-delete" onclick="this.parentElement.remove(); berechneLiveIBU();">X</button>
             `;
             container.appendChild(div);
+            berechneLiveIBU();
         }
 
         function fuegeWhirlpoolHopfenZeileHinzu(name = '', menge = '', temp = '') {
@@ -1639,12 +1845,19 @@
             div.className = 'grid-hopfen-4-row';
             div.innerHTML = `
                 <select class="select-style wp-select" style="margin:0;" onchange="pruefeHopfenAuswahl(this)">${baueHopfenOptionen(name, false)}</select>
-                <input type="number" step="1" class="input-style wp-menge" value="${menge}" style="margin:0;">
-                <input type="number" step="1" class="input-style wp-temp" value="${temp}" style="margin:0;">
-                <button class="btn-delete" onclick="this.parentElement.remove()">X</button>
+                <input type="number" step="1" class="input-style wp-menge" value="${menge}" style="margin:0;" oninput="berechneLiveIBU();">
+                <input type="number" step="1" class="input-style wp-temp" value="${temp}" style="margin:0;" oninput="berechneLiveIBU();">
+                <button type="button" class="btn-delete" onclick="this.parentElement.remove(); berechneLiveIBU();">X</button>
             `;
             container.appendChild(div);
+            berechneLiveIBU();
         }
+
+
+
+
+
+    
 
         function fuegeKalthopfenZeileHinzu(name = '', menge = '') {
             const container = document.getElementById('kalthopfen-container');
