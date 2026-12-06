@@ -65,6 +65,34 @@
             padding: 12px;
             margin-bottom: 15px;
         }
+
+	.schuettung-box {
+            margin-top: 22px;
+            padding: 16px 14px;
+        }
+
+        .plato-live-zeile {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            background-color: #E3F2FD;
+            border: 1px solid #90CAF9;
+            border-radius: 6px;
+            padding: 9px 12px;
+            margin: 8px 0 12px 0;
+            font-size: 13px;
+            font-weight: bold;
+            color: #1565C0;
+        }
+
+        .plato-soll-wert {
+            color: #37474F;
+            font-weight: 600;
+        }
+
+
+
         .section-title {
             font-size: 14px;
             font-weight: bold;
@@ -328,11 +356,15 @@
             <div class="grid-2">
                 <div>
                     <label class="label-style">Ausschlagmenge (L):</label>
-                    <input type="number" id="ausschlag-liter" class="input-style" value="50" placeholder="Bitte eingeben" oninput="skaliereRezeptMengen(); berechneBierFarbe(); berechneHefemengeEmpfehlung();">
+                    <input type="number" id="ausschlag-liter" class="input-style" value="50" placeholder="Bitte eingeben" oninput="skaliereRezeptMengen(); berechneBierFarbe(); berechneHefemengeEmpfehlung(); berechneLivePlato();">
+
                 </div>
                 <div>
                     <label class="label-style">Stammwürze (°P):</label>
-                    <input type="number" step="0.1" id="stammwuerze" class="input-style" placeholder="Empfohlen: -">
+                   
+		    <input type="number" step="0.1" id="stammwuerze" class="input-style" placeholder="Empfohlen: -" oninput="berechneLivePlato()">	
+
+
                     <div id="hinweis-stammwuerze" class="stil-hinweis">Zulässig: -</div>
                 </div>
             </div>
@@ -399,7 +431,7 @@
             </div>
         </div>
 
-        <div class="section-box">
+<div class="section-box schuettung-box">
             <div class="section-title">
                 <span>3. Schüttung (Malz)</span>
                 
@@ -418,6 +450,12 @@
 
                 <button class="btn-small" onclick="fuegeMalzZeileHinzu()">+ Malz</button>
             </div>
+
+            <div class="plato-live-zeile">
+                <span id="p-ist-anzeige">P Ist: - °P</span>
+                <span id="p-soll-anzeige" class="plato-soll-wert">P Soll: - °P</span>
+            </div>
+
             <div class="grid-malz-head table-head-label">
                 <div>Malzsorte</div>
                 <div class="shifted-right">Kilogramm</div>
@@ -425,6 +463,8 @@
             </div>
             <div id="malz-container"></div>
         </div>
+
+     
 
         <div class="section-box">
             <div class="section-title">
@@ -1004,11 +1044,18 @@
                 berechneteSudhausAusbeute = 85;
             }
 
-            const anzeige = document.getElementById('saw-anzeige-wert');
+           
+
+	   const anzeige = document.getElementById('saw-anzeige-wert');
             if (anzeige) {
                 anzeige.innerText = `${String(berechneteSudhausAusbeute).replace('.', ',')} %`;
             }
+            berechneLivePlato();
         }
+
+
+
+
 
         function passeBasisMalzeAnAusbeute(malzeArray, basisAusbeuteProzent = 85) {
             if (!Array.isArray(malzeArray) || malzeArray.length === 0) return [];
@@ -1304,7 +1351,10 @@
             }
         }
 
-        function fuegeMalzZeileHinzu(name = '', menge = '') {
+        
+
+
+	function fuegeMalzZeileHinzu(name = '', menge = '') {
             const container = document.getElementById('malz-container');
             const div = document.createElement('div');
             div.className = 'grid-malz-row';
@@ -1312,12 +1362,19 @@
                 <select class="select-style malz-select" style="margin:0;" onchange="pruefeMalzAuswahl(this)">
                     ${baueMalzOptionen(name)}
                 </select>
-                <input type="number" step="0.01" class="input-style malz-menge" placeholder="0.0" value="${menge}" style="margin:0;" oninput="berechneBierFarbe()">
-                <button class="btn-delete" onclick="this.parentElement.remove(); berechneBierFarbe();">X</button>
+                <input type="number" step="0.01" class="input-style malz-menge" placeholder="0.0" value="${menge}" style="margin:0;" oninput="berechneBierFarbe(); berechneLivePlato()">
+                <button class="btn-delete" onclick="this.parentElement.remove(); berechneBierFarbe(); berechneLivePlato();">X</button>
             `;
             container.appendChild(div);
             berechneBierFarbe();
+            berechneLivePlato();
         }
+
+
+
+
+
+
 
         function pruefeMalzAuswahl(selectElement) {
             if (selectElement.value === 'NEU_ANLEGEN') oeffneLagerSchnellErfassung('Malz');
@@ -1355,8 +1412,49 @@
             document.getElementById('bier-fluessigkeit').setAttribute('fill', hex);
             document.getElementById('bier-fluessigkeit-gross').setAttribute('fill', hex);
 
-            aktualisiereFarbVergleichAnzeige();
+            
+	    aktualisiereFarbVergleichAnzeige();
+            berechneLivePlato();
         }
+
+
+
+
+
+
+	function berechneLivePlato() {
+            const liter = parseFloat(document.getElementById('ausschlag-liter').value) || 0;
+            const sawProzent = parseFloat(berechneteSudhausAusbeute) || 85;
+
+            let gesamtMalzKg = 0;
+            document.querySelectorAll('#malz-container > div').forEach(row => {
+                const mengeInput = row.querySelector('.malz-menge');
+                const menge = mengeInput ? (parseFloat(mengeInput.value) || 0) : 0;
+                if (menge > 0) {
+                    gesamtMalzKg += menge;
+                }
+            });
+
+            let pIstText = 'P Ist: - °P';
+            if (liter > 0 && gesamtMalzKg > 0) {
+                const extraktKg = gesamtMalzKg * 0.80 * (sawProzent / 100);
+                const platoIst = (extraktKg / liter) * 100;
+                pIstText = `P Ist: ${platoIst.toFixed(1).replace('.', ',')} °P`;
+            }
+
+            const sollRaw = parseFloat(document.getElementById('stammwuerze').value);
+            const pSollText = (!isNaN(sollRaw) && sollRaw > 0)
+                ? `P Soll: ${sollRaw.toFixed(1).replace('.', ',')} °P`
+                : 'P Soll: - °P';
+
+            const istEl = document.getElementById('p-ist-anzeige');
+            const sollEl = document.getElementById('p-soll-anzeige');
+            if (istEl) istEl.innerText = pIstText;
+            if (sollEl) sollEl.innerText = pSollText;
+        }
+
+
+
 
         function aktualisiereFarbVergleichAnzeige() {
             const istEbc = aktuellerBierEbc;
