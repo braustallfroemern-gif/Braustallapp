@@ -99,6 +99,20 @@
             text-align: left;
         }
 
+        .saw-info-zeile {
+            background-color: #E3F2FD;
+            border: 1px solid #90CAF9;
+            border-radius: 6px;
+            padding: 8px 10px;
+            margin: 8px 0 10px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            color: #1565C0;
+            font-weight: bold;
+        }
+
         .grid-2 {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -291,22 +305,13 @@
         <div class="section-box">
             <div class="section-title">1. Eckdaten & Zielwerte</div>
 
-<div class="section-box" style="background-color: #E3F2FD; border-color: #90CAF9;">
-            <button type="button" class="btn-small" style="width: 100%; background-color: #1976D2; color: white; border-color: #1565C0; height: 42px; font-size: 13px;" onclick="oeffneMmuMImportDialog()">
-                📥 Rezept aus Maische, Malz und Mehr (JSON) importieren
-            </button>
-            <input type="file" id="mmum-json-input" accept=".json,application/json" style="display: none;" onchange="verarbeiteMmuMDatei(event)">
-        </div>
+            <div class="section-box" style="background-color: #E3F2FD; border-color: #90CAF9;">
+                <button type="button" class="btn-small" style="width: 100%; background-color: #1976D2; color: white; border-color: #1565C0; height: 42px; font-size: 13px;" onclick="oeffneMmuMImportDialog()">
+                    📥 Rezept aus Maische, Malz und Mehr (JSON) importieren
+                </button>
+                <input type="file" id="mmum-json-input" accept=".json,application/json" style="display: none;" onchange="verarbeiteMmuMDatei(event)">
+            </div>
 
-
-
-
-
-
-
-
-
-         
             <label class="label-style">Rezeptname:</label>
             <input type="text" id="rezept-name" class="input-style" placeholder="z.B. Braustall Kellerbier">
 
@@ -314,6 +319,11 @@
             <select id="bier-stil" class="select-style" onchange="behandleBierstilAuswahl()">
                 <option value="">-- Bitte Bierstil wählen --</option>
             </select>
+
+            <div class="saw-info-zeile">
+                <span>Berechnete Sudhausausbeute:</span>
+                <span id="saw-anzeige-wert">85 %</span>
+            </div>
 
             <div class="grid-2">
                 <div>
@@ -505,8 +515,6 @@
                         <option value="Untergärig">Untergärig</option>
                         <option value="Obergärig">Obergärig</option>
                     </select>
-
-
                 </div>
             </div>
 
@@ -562,6 +570,7 @@
         let aktuellesRezeptId = null;
         let aktuellerBierEbc = 0;
         let letztesBasisRezeptObjekt = null;
+        let berechneteSudhausAusbeute = 85;
 
         const RAST_KLASSIK_UG = [
             {name: "Einmaischen", temperatur_c: 57, dauer_min: 10},
@@ -962,6 +971,7 @@
                 window.location.href = 'index.html';
                 return;
             }
+            await ladeSudhausAusbeuteMittelwert();
             await ladeBierstile();
             await ladeLagerRohstoffe();
             
@@ -976,6 +986,62 @@
                 fuegeKochhopfenZeileHinzu();
             }
         };
+
+        async function ladeSudhausAusbeuteMittelwert() {
+            const { data, error } = await _supabase.from('sud_ausbeute').select('saw_prozent');
+            if (!error && Array.isArray(data) && data.length > 0) {
+                const gueltigeWerte = data
+                    .map(row => parseFloat(row.saw_prozent))
+                    .filter(val => !isNaN(val) && val > 0);
+
+                if (gueltigeWerte.length > 0) {
+                    const summe = gueltigeWerte.reduce((acc, v) => acc + v, 0);
+                    berechneteSudhausAusbeute = Math.round((summe / gueltigeWerte.length) * 10) / 10;
+                } else {
+                    berechneteSudhausAusbeute = 85;
+                }
+            } else {
+                berechneteSudhausAusbeute = 85;
+            }
+
+            const anzeige = document.getElementById('saw-anzeige-wert');
+            if (anzeige) {
+                anzeige.innerText = `${String(berechneteSudhausAusbeute).replace('.', ',')} %`;
+            }
+        }
+
+        function passeBasisMalzeAnAusbeute(malzeArray, basisAusbeuteProzent = 85) {
+            if (!Array.isArray(malzeArray) || malzeArray.length === 0) return [];
+            const zielAusbeute = parseFloat(berechneteSudhausAusbeute) || 85;
+            const basisAusbeute = parseFloat(basisAusbeuteProzent) || 85;
+            if (zielAusbeute <= 0 || basisAusbeute <= 0 || Math.abs(zielAusbeute - basisAusbeute) < 0.01) {
+                return malzeArray.map(m => ({ ...m }));
+            }
+
+            const gesamtKg = malzeArray.reduce((sum, m) => sum + (parseFloat(m.menge_kg) || 0), 0);
+            if (gesamtKg <= 0) return malzeArray.map(m => ({ ...m }));
+
+            const basisKandidaten = malzeArray.filter(m => (((parseFloat(m.menge_kg) || 0) / gesamtKg) * 100) > 20);
+            const zielMalze = basisKandidaten.length > 0
+                ? basisKandidaten
+                : [malzeArray.reduce((maxItem, curr) => ((parseFloat(curr.menge_kg) || 0) > (parseFloat(maxItem.menge_kg) || 0) ? curr : maxItem), malzeArray[0])];
+
+            const summeBasisKg = zielMalze.reduce((sum, m) => sum + (parseFloat(m.menge_kg) || 0), 0);
+            if (summeBasisKg <= 0) return malzeArray.map(m => ({ ...m }));
+
+            const neueSummeBasisKg = summeBasisKg * (basisAusbeute / zielAusbeute);
+            const differenzKg = neueSummeBasisKg - summeBasisKg;
+
+            return malzeArray.map(m => {
+                const origKg = parseFloat(m.menge_kg) || 0;
+                if (zielMalze.includes(m)) {
+                    const anteil = origKg / summeBasisKg;
+                    const angepasstKg = Math.max(0, origKg + (differenzKg * anteil));
+                    return { ...m, menge_kg: Math.round(angepasstKg * 100) / 100 };
+                }
+                return { ...m };
+            });
+        }
 
         async function ladeBierstile() {
             const { data } = await _supabase.from('bierstile').select('*').order('name', { ascending: true });
@@ -1016,8 +1082,8 @@
             document.getElementById('modal-titel').innerText = `🤖 Basisrezept laden?`;
             document.getElementById('modal-body').innerHTML = `
                 <p style="font-size: 14px; color: #333; line-height: 1.5; margin-bottom: 20px;">
-   			 Möchtest du für den Bierstil <b>"${stilName}"</b> eine Grundbasis als Startvorlage in das Formular laden? Das ist ein grober Richtwert (keine Garantie für exakte Werte) – Mengen, Hopfen-Alpha und Hefe bitte an 			 dein Sudhaus und dein Lager anpassen.
-		</p>
+                    Möchtest du für den Bierstil <b>"${stilName}"</b> eine Grundbasis als Startvorlage in das Formular laden? Das ist ein grober Richtwert (keine Garantie für exakte Werte) – Mengen, Hopfen-Alpha und Hefe bitte an dein Sudhaus und dein Lager anpassen.
+                </p>
                 <button class="btn-primary" onclick="ladeBasisrezeptInFormular('${stilName}')">✅ Ja, Basisrezept importieren</button>
                 <button class="btn-primary" style="background-color: #546E7A; margin-top: 6px;" onclick="schliesseModal()">❌ Abbrechen</button>
             `;
@@ -1034,6 +1100,7 @@
             let rezeptKopie = JSON.parse(JSON.stringify(basis));
             rezeptKopie.stil = stilName;
             rezeptKopie.liter = 50;
+            rezeptKopie.schuettung = passeBasisMalzeAnAusbeute(rezeptKopie.schuettung, 85);
             letztesBasisRezeptObjekt = rezeptKopie;
 
             document.getElementById('rezept-name').value = `${stilName} (Braustall)`;
@@ -1538,6 +1605,7 @@
             const ibu = parseFloat(document.getElementById('ibu-wert').value) || 0;
             const sollEbc = parseFloat(document.getElementById('ebc-wert').value) || 0;
             const ebc = aktuellerBierEbc > 0 ? aktuellerBierEbc : sollEbc;
+            const sudhausausbeuteText = `${String(berechneteSudhausAusbeute).replace('.', ',')} %`;
             
             const hauptguss = parseFloat(document.getElementById('hauptguss-liter').value) || 0;
             const nachguss = parseFloat(document.getElementById('nachguss-liter').value) || 0;
@@ -1628,6 +1696,7 @@
             const rezeptDaten = {
                 name: name,
                 stil: stil,
+                sudhausausbeute: sudhausausbeuteText,
                 liter: liter,
                 stammwuerze: stammwuerze,
                 ibu: ibu,
@@ -1668,19 +1737,7 @@
             window.location.href = 'rezepte.html';
         }
 
-
-
-
-
-
-
-
-
-
-
-
-
-function oeffneMmuMImportDialog() {
+        function oeffneMmuMImportDialog() {
             const input = document.getElementById('mmum-json-input');
             if (!input) return;
             input.value = '';
@@ -1940,9 +1997,6 @@ function oeffneMmuMImportDialog() {
             berechneBierFarbe();
             alert(`📥 Rezept "${d.Name || 'Import'}" aus Maische, Malz und Mehr importiert! Bitte kurz prüfen und bei Bedarf speichern.`);
         }
-
-
-
     </script>
 </body>
 </html>
